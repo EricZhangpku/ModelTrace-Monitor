@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">ModelTrace Monitor — 指纹与信号</title>
+  <rect width="512" height="512" fill="#fff"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="21">
+    <g stroke="#102f3c">
+      <path d="M92 239C92 149 164 77 254 77c89 0 161 72 161 162"/>
+      <path d="M135 239c0-66 53-119 119-119s118 53 118 119"/>
+      <path d="M178 239a76 76 0 0 1 148-24"/>
+      <path d="M223 228c6-21 32-30 50-16"/>
+    </g>
+    <g stroke="#0a8979">
+      <path d="M89 329q6-6 8-13"/>
+      <path d="M114 369q23-24 27-53"/>
+      <path d="M146 400q36-33 40-84"/>
+      <path d="M184 422q42-40 46-104"/>
+      <path d="M230 435q29-34 36-76"/>
+      <path d="M282 433q12-17 19-40"/>
+      <path d="M335 413q28-40 31-97"/>
+      <path d="M398 360q7-23 9-44"/>
+    </g>
+    <path d="M48 278h174l29-42 40 116 39-112 20 38h111" stroke="#fff" stroke-width="42"/>
+    <path d="M48 278h174l29-42 40 116 39-112 20 38h111" stroke="#12b994"/>
+  </g>
+  <circle cx="461" cy="278" r="20" fill="#12b994"/>
+</svg>

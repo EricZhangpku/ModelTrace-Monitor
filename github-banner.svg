@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="240" viewBox="0 0 1300 240" role="img" aria-labelledby="name">
+<title id="name">ModelTrace Monitor</title>
+<rect width="1300" height="240" fill="white"/>
+<g transform="translate(16 7) scale(.44)">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="21">
+    <g stroke="#102f3c">
+      <path d="M92 239C92 149 164 77 254 77c89 0 161 72 161 162"/>
+      <path d="M135 239c0-66 53-119 119-119s118 53 118 119"/>
+      <path d="M178 239a76 76 0 0 1 148-24"/>
+      <path d="M223 228c6-21 32-30 50-16"/>
+    </g>
+    <g stroke="#0a8979">
+      <path d="M89 329q6-6 8-13"/>
+      <path d="M114 369q23-24 27-53"/>
+      <path d="M146 400q36-33 40-84"/>
+      <path d="M184 422q42-40 46-104"/>
+      <path d="M230 435q29-34 36-76"/>
+      <path d="M282 433q12-17 19-40"/>
+      <path d="M335 413q28-40 31-97"/>
+      <path d="M398 360q7-23 9-44"/>
+    </g>
+    <path d="M48 278h174l29-42 40 116 39-112 20 38h111" stroke="#fff" stroke-width="42"/>
+    <path d="M48 278h174l29-42 40 116 39-112 20 38h111" stroke="#12b994"/>
+  </g>
+  <circle cx="461" cy="278" r="20" fill="#12b994"/>
+</g>
+<defs>
+ <path id="M" d="M0 76V3l32 51L64 3v73"/>
+ <path id="o" d="M0 50a24 26 0 1 0 48 0a24 26 0 1 0-48 0"/>
+ <path id="r" d="M0 76V25m0 22q5-24 26-23"/>
+ <path id="e" d="M45 68q-7 8-21 8C-7 76-8 24 23 24q23 0 23 26H3"/>
+</defs>
+<g transform="translate(278 81)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+ <g stroke="#102f3c" stroke-width="13">
+  <use href="#M"/>
+  <use href="#o" x="84"/>
+  <use href="#o" x="149"/><path d="M197 0v76"/>
+  <use href="#e" x="214"/>
+  <path d="M278 0v65q0 11 9 11"/>
+  <path d="M300 4h56m-28 1v71"/>
+  <use href="#r" x="361"/>
+  <use href="#o" x="397"/><path d="M445 25v51"/>
+  <path d="M504 30C483 13 462 30 462 50s21 37 42 20"/>
+  <use href="#e" x="520"/>
+ </g>
+ <g stroke="#06836e" stroke-width="9">
+  <use href="#M" x="610"/>
+  <use href="#o" x="694"/>
+  <path d="M762 76V25m0 20c4-28 42-29 42 0v31"/>
+  <path d="M826 25v51"/>
+  <path d="M845 26h30m-20-17v53q0 17 19 13"/>
+  <use href="#o" x="888"/>
+  <use href="#r" x="955"/>
+ </g>
+ <circle cx="826" cy="5" r="6.8" fill="#12b994"/>
+</g>
+</svg>

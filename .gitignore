@@ -1,0 +1,12 @@
+.upstream/
+.venv/
+__pycache__/
+*.sqlite*
+.env*
+.DS_Store
+*.jsonl
+*.log
+auth.json
+.pytest_cache/
+.ruff_cache/
+.check/

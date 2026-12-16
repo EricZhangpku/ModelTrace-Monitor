@@ -1,0 +1,1 @@
+{"mcpServers":{"modeltrace-monitor":{"command":"uv","cwd":".","args":["run","--frozen","python","bridge.py"]}}}

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ModelTrace Monitor</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--ink:#152f3b;--muted:#576d78;--line:#e1e8eb;--good:#09735d;--bad:#bc4126;--wait:#87600b;--soft:#f6f9fa}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f6f8f9;font:14px/1.55 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;background:none;border:none}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #008773;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,main{width:min(1180px,93%);margin:auto}
+.bar,nav,.brand,.flex,.headline,.tools,.row,.columns,.trail,.chip,.score,.filters,.meta{display:flex;align-items:center}
+.bar{gap:5%;min-height:68px}
+.brand{gap:10px;font-size:19px;letter-spacing:-.6px}
+.brand span{font-weight:400;color:var(--muted)}
+nav{gap:26px;align-self:stretch}
+nav button{display:flex;align-items:center;gap:7px;color:var(--muted);height:100%;padding:0 3px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:var(--good);border-color:var(--good);font-weight:650}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}
+.meta{gap:9px;margin-left:auto;font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;background:#15a883;border-radius:100%}
+#demo{background:#fff3d7;color:#815600;padding:3px 9px;border-radius:6px}
+main{padding:28px 0 45px}
+#offline,.notice{padding:12px 18px;background:#fff0ea;color:var(--bad);border-radius:10px;margin-bottom:16px}
+.panel{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 2px 4px #14364704}
+.headline{gap:18px;padding:21px 30px;min-height:122px}
+.symbol{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:17px;background:#def6ee;color:var(--good)}
+.symbol svg{width:30px;height:30px}
+.warn{background:#fff0e9;color:var(--bad)}
+.pending{background:#fff7df;color:var(--wait)}
+h1,h2,h3,p{margin:0}
+h1{overflow-wrap:anywhere;font-size:28px;line-height:1.3;letter-spacing:-.6px}
+p{color:var(--muted);margin-top:7px;overflow-wrap:anywhere}
+#summary{min-width:0;flex:1}
+#summary p{font-size:15px}
+#queue{border-left:1px solid var(--line);padding-left:30px;min-width:274px}
+.flex,.tools{justify-content:space-between;gap:10px}
+#queue small,small,.muted{color:var(--muted);font-size:13px}
+.meter{background:#e9eff1;height:6px;border-radius:6px;overflow:hidden;margin:10px 0 7px}
+.meter i{display:block;height:100%;background:#228c7d}
+.tools{margin:27px 0 14px;flex-wrap:wrap}
+h2{font-size:19px}
+.filters{padding:3px;border:1px solid var(--line);background:#edf1f3;border-radius:10px;gap:3px}
+.filters button{border-radius:7px;padding:5px 13px;font-size:13px;color:var(--muted)}
+.filters button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #18374d1c;font-weight:600}
+.filters span{margin-left:6px;font-size:12px}
+.filters button:hover,nav button:hover{color:var(--good)}
+#models{overflow:hidden}
+.row,.columns{display:grid;grid-template-columns:1.3fr 1.1fr 1.38fr .87fr .67fr 18px;gap:2%;padding:0 24px;text-align:left;width:100%}
+.columns{background:#f9fbfc;color:var(--muted);font-size:13px;height:44px}
+.row{min-height:66px;border-top:1px solid #eaf0f1;position:relative;padding-block:11px}
+.row:hover,.event:hover{background:#f1f8f7}
+.row:focus-visible{outline-offset:-3px}
+.row.review{background:#fff8f4;box-shadow:inset 4px 0 #dc5936}
+.row.review:hover{background:#fff2e9}
+.row strong{font-size:15px;overflow-wrap:anywhere}
+.row>span{min-width:0;overflow-wrap:anywhere}
+.row small{display:block;font-size:12px;margin-top:2px}
+.chip{gap:6px;font-weight:550;color:var(--muted)}
+.chip svg{width:16px;height:16px}
+.ok{color:var(--good)}
+.bad,.review .reason{color:var(--bad)}
+.maybe{color:var(--wait)}
+.trail{height:26px;gap:3px}
+.trail i{min-width:0;flex:1;border-radius:3px;height:16px;background:#edf1f3;display:grid;place-content:center;font:700 11px system-ui;font-style:normal;color:white}
+.trail i.match{background:#9ecfc3}
+.trail i.mismatch,.trail i.failed,.trail i.lost{height:26px;background:#d45130}
+.trail i.unknown,.trail i.unlisted{background:#ffe2a1;color:#855400}
+.score{gap:8px;font-weight:600}
+.score em{font-size:12px;font-weight:500;font-style:normal}
+.chev{color:#80959e}
+.legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:15px 3px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;flex:none;height:14px!important}
+.legend .trail{height:16px}
+.end{margin-left:auto}
+.empty{text-align:center;padding:55px 16px;color:var(--muted)}
+option,select,input{background:white}
+select,input{padding:8px 12px;border:1px solid #cedadc;border-radius:8px;max-width:100%;min-width:0}
+#history .tools{margin-top:0}
+#history .flex{flex-wrap:wrap}
+.event{padding:17px 21px;overflow-wrap:anywhere}
+.event+.event{border-top:1px solid var(--line)}
+.event .flex{gap:5px 16px;flex-wrap:wrap}
+.event p{margin:4px 0;font-size:13px}
+code{font-size:12px;user-select:all}
+dialog{border:0;margin:0 0 0 auto;padding:0;color:inherit;width:min(525px,100%);max-width:100%;max-height:100%;height:100%;box-shadow:-14px 0 60px #1233}
+dialog::backdrop{background:#132e3d55}
+dialog .top{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:18px 24px}
+.top button{border-radius:9px;background:var(--soft);width:34px;height:34px}
+#info{padding:24px;overflow-wrap:anywhere}
+#info h2{font-size:23px}
+h3{font-size:15px;margin:24px 0 8px}
+#info .trail{margin:15px 0 5px}
+#info .trail i{max-width:18px}
+#info p{line-height:1.8}
+#info .event{padding-inline:0}
+.link{font-size:14px;font-weight:600;color:var(--good);padding:11px 0}
+@media(max-width:980px){
+ .bar{gap:3%}.brand span{display:none}.headline{padding:22px;gap:14px}#queue{padding-left:18px;min-width:213px}
+ .row,.columns{padding-inline:15px;grid-template-columns:1.2fr 1fr 1.1fr .8fr .7fr 14px;gap:1.5%}
+ .trail{gap:2px}.trail i{border-radius:2px}h1{font-size:24px}
+}
+@media(min-width:761px) and (max-height:860px){
+ .bar{min-height:56px}main{padding-top:17px;padding-bottom:5px}
+ .headline{min-height:88px;padding-block:13px}.tools{margin:14px 0 9px}
+ .columns{height:37px}.row{min-height:56px;padding-block:6px}.legend{padding-block:9px}
+ h1{font-size:24px}.symbol{width:46px;height:46px}
+}
+@media(max-width:760px){
+ .bar{flex-wrap:wrap;padding-top:12px;gap:8px}.brand{font-size:17px;gap:6px}.brand img{width:30px;height:30px}.meta{font-size:11px;gap:5px}
+ nav{order:3;width:100%;height:42px}.headline{flex-wrap:wrap;padding:18px;gap:12px}
+ .symbol{width:38px;height:38px;border-radius:10px}.symbol svg{width:23px;height:23px}
+ #summary p{font-size:13px}h1{font-size:21px}#queue{border:0;border-top:1px solid var(--line);padding:12px 0 0;width:100%}
+ main{padding-top:16px}.columns{display:none}.tools{margin:20px 0 10px}.filters button{padding:5px 8px}.filters span{margin-left:3px}
+ .row{grid-template-columns:minmax(0,1fr) auto 14px;gap:9px 12px;padding:16px}
+ .row:first-of-type{border:0}.row .plot{grid-row:3;grid-column:1/4}.row .time{grid-row:2;grid-column:1}
+ .row .time:before{content:"指纹 · "}.row .score:before{content:"固定题";font-size:12px;color:var(--muted);font-weight:400}
+ .row .chev{grid-row:1;grid-column:3}.row .outcome{text-align:right}.row .chip{justify-content:end}
+ .row .score{grid-column:2;justify-content:end}.row .outcome{max-width:40vw}.row .trail{gap:4px}
+ .end{margin-left:0}.legend{gap:8px 12px}.legend .end{width:100%}.event{padding:14px}
+}
+</style>
+<body>
+<header><div class="bar">
+ <div class="brand"><img src="/icon.svg" width="36" height="36" alt=""><b>ModelTrace<span> Monitor</span></b></div>
+ <nav><button id="overviewTab" aria-pressed="true">监测概览</button><button id="historyTab" aria-pressed="false">任务记录</button></nav>
+ <div class="meta"><span id="demo" hidden>模拟数据</span><i class="dot"></i><span id="clock">连接中</span></div>
+</div></header>
+<main>
+ <div id="offline" role="alert" hidden>已断开连接，当前显示上次获取的数据。正在尝试重新连接。</div>
+ <div id="overview">
+  <section class="panel headline">
+   <div class="symbol" id="symbol"></div><div id="summary" aria-live="polite"><h1>正在读取监测结果</h1></div>
+   <div id="queue"></div>
+  </section>
+  <div class="tools"><h2>模型监测</h2><div class="filters" id="filters" aria-label="筛选监测状态"></div></div>
+  <div class="panel" id="models"></div>
+  <div class="legend">
+   <span class="trail"><i class="match"></i>匹配</span>
+   <span class="trail"><i class="mismatch">!</i>不匹配</span>
+   <span class="trail"><i class="unknown">?</i>无法确认</span>
+   <span class="trail"><i class="failed">×</i>检测失败</span>
+   <span class="trail"><i></i>无记录</span>
+   <span class="end">每格一次指纹检测，最右为最新。点击模型查看详情。</span>
+  </div>
+ </div>
+ <div id="history" hidden>
+  <div class="tools"><h2>任务记录</h2><div class="flex">
+   <select id="target" aria-label="模型"></select>
+   <select id="filter" aria-label="任务类型"><option value="">全部类型</option><option value="fingerprint">指纹</option><option value="capability">固定题</option><option value="rollout">托管任务</option><option value="external">外部任务</option></select>
+   <select id="status" aria-label="任务状态"><option value="">全部状态</option><option value="running">执行中</option><option value="queued">等待</option><option value="failed">失败</option><option value="lost">失联</option><option value="done">完成</option></select>
+  </div></div>
+  <div class="panel" id="events"></div>
+ </div>
+</main>
+<dialog id="drawer" aria-label="模型详情"><div class="top flex"><b>模型详情</b><button aria-label="关闭详情" id="close">✕</button></div><div id="info"></div></dialog>
+<script>
+const el=id=>document.getElementById(id)
+const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const paths={
+ alert:'M12 9v4m0 4h.01M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z',
+ check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 12l3 3 5-6',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ arrow:'M9 6l6 6-6 6',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ list:'M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01'
+}
+function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'}
+const names={match:'匹配',mismatch:'不匹配',unknown:'无法归因',unlisted:'指纹库未收录',failed:'检测失败',lost:'失联',queued:'等待',running:'执行中',done:'完成',empty:'等待采样'}
+const kinds={fingerprint:'指纹',capability:'固定题',rollout:'托管任务',external:'外部任务'}
+const groupKey=j=>j.model+' / '+j.effort
+const date=t=>new Date(t*1000).toLocaleString('zh-CN',{hour12:false})
+const pct=v=>v==null?'—':(100*v).toFixed(1)+'%'
+const ago=t=>{
+ if(!t)return '—'
+ const minutes=Math.floor((Date.now()/1000-t)/60)
+ return minutes<1?'刚刚':minutes<60?minutes+' 分钟前':minutes<1440?Math.floor(minutes/60)+' 小时前':Math.floor(minutes/1440)+' 天前'
+}
+let data,groups=[],mode='all',selected='',cached=''
+const verdict=j=>j?.result?.verdict||j?.status||'empty'
+function classify(t){
+ const f=t.fp[0], q=t.quiz[0], v=verdict(f)
+ const score=q?.result.score, prev=t.quiz.find((j,i)=>i>0&&j.result.score!=null)?.result.score
+ const delta=score!=null&&prev!=null?score-prev:0
+ const issues=[],pending=[]
+ let streak=0
+ for(const j of t.fp){if(verdict(j)!=='mismatch')break;streak++}
+ if(streak)issues.push((streak>1?'连续 '+streak+' 次':'')+'指纹不匹配')
+ if(delta<0)issues.push('固定题从 '+prev+'/3 降至 '+score+'/3')
+ else if(score!=null&&score<3)issues.push('固定题答对 '+score+'/3')
+ if(t.lastRun?.status==='lost'||t.lastRun?.status==='failed')issues.push('最近一次任务'+(t.lastRun.status==='lost'?'失联':'失败'))
+ if(t.lastRun?.result.observed_model&&t.lastRun.result.observed_model!==t.model)issues.push('日志中的模型名不同')
+ if(t.lastRun?.result.observed_effort&&t.lastRun.result.observed_effort!==t.effort)issues.push('日志中的推理强度不同')
+ if(['failed','lost'].includes(v))issues.push('指纹'+names[v])
+ if(q&&q.status!=='done')issues.push('固定题'+names[q.status])
+ if(f&&f.status==='done'&&!f.result.verdict)pending.push('指纹结果不完整')
+ if(q&&q.status==='done'&&score==null)pending.push('固定题结果不完整')
+ if(!f||!q)pending.push('等待'+(!f&&!q?'首轮检测':!f?'指纹检测':'固定题结果'))
+ if(['unknown','unlisted'].includes(v))pending.push(names[v])
+ if(f&&Date.now()/1000-f.end>7200)pending.push('指纹超过 2 小时未更新')
+ if(q&&Date.now()/1000-q.end>21600)pending.push('固定题超过 6 小时未更新')
+ const state=issues.length?'review':pending.length?'pending':'ok'
+ return {...t,f,q,v,score,delta,issues,pending,state,rank:streak?0:issues.length?1:pending.length?2:3}
+}
+function summarize({targets,jobs}){
+ const map=new Map()
+ for(const t of targets){
+  const key=groupKey(t)
+  if(!map.has(key))map.set(key,{...t,key,fp:[],quiz:[],runs:[],projects:[]})
+  map.get(key).projects.push(t.project)
+ }
+ for(const j of jobs){
+  const t=map.get(groupKey(j))
+  if(!t)continue
+  if(j.kind==='fingerprint'){if(j.end&&t.fp.length<24)t.fp.push(j)}
+  else if(j.kind==='capability'){if(j.end&&t.quiz.length<5)t.quiz.push(j)}
+  else if(t.projects.includes(j.project)){
+   if(j.end&&!t.lastRun)t.lastRun=j
+   if(!j.end)t.runs.push(j)
+  }
+ }
+ return [...map.values()].map(classify).sort((a,b)=>a.rank-b.rank||a.key.localeCompare(b.key))
+}
+function overview(){
+ const {settings:s,jobs}=data
+ const active=jobs.filter(j=>j.status==='running').length, queued=jobs.filter(j=>j.status==='queued').length
+ const review=groups.filter(t=>t.state==='review'),pending=groups.filter(t=>t.state==='pending')
+ const top=review[0]||pending[0]
+ const subject=top?esc(top.model)+(groups.some(g=>g.model===top.model&&g!==top)?' / '+esc(top.effort):''):''
+ const title=review.length===1?subject+' 需要复核':review.length?review.length+' 个模型配置需要复核':pending.length?pending.length+' 个模型配置待确认':groups.length?'当前监测未发现异常':'尚未登记模型'
+ const running=top?.runs.filter(j=>j.status==='running').length
+ const text=top?(review.length===1?'':subject+' ')+(review.length?top.issues:top.pending).join('，')+'。'+(running?'该配置有 '+running+' 项任务正在运行。':''):groups.length?'已监测的 '+groups.length+' 个模型配置均指纹匹配，固定题全部答对。':'通过插件登记模型后，这里会显示指纹和固定题结果。'
+ el('symbol').className='symbol '+(s.paused||review.length?'warn':pending.length||!groups.length?'pending':'')
+ el('symbol').innerHTML=icon(s.paused||review.length?'alert':pending.length||!groups.length?'clock':'check')
+ el('summary').innerHTML='<h1>'+(s.paused?'调度已暂停':title)+'</h1><p>'+(s.paused?'新任务将继续排队。'+(groups.length?title+'。':''):text)+'</p>'
+ el('queue').innerHTML='<div class="flex"><b class="'+(s.paused?'bad':'')+'">'+(s.paused?'已暂停':'并发占用')+'</b><b>'+active+' / '+s.capacity+'</b></div><div class="meter"><i style="width:'+Math.min(100,100*active/s.capacity)+'%"></i></div><div class="flex"><small>排队 '+queued+' 项</small><small>单模型上限 '+s.per_model+'</small></div>'
+ const counts=[['all','全部',groups.length],['review','需复核',review.length],['pending','待确认',pending.length]]
+ el('filters').innerHTML=counts.map(([k,label,n])=>'<button data-mode="'+k+'" aria-pressed="'+(mode===k)+'">'+label+'<span>'+n+'</span></button>').join('')
+ const rows=groups.filter(t=>mode==='all'||t.state===mode)
+ el('models').innerHTML=rows.length?'<div class="columns"><span>模型 / 推理强度</span><span>最新指纹</span><span>最近 24 次指纹</span><span>固定题</span><span>指纹更新</span></div>'+rows.map(row).join(''):'<div class="empty">'+(!groups.length?'等待首个模型登记':mode==='review'?'暂无需要复核的配置':'暂无待确认的配置')+'</div>'
+}
+function trail(t){
+ const cells=[...t.fp].reverse().map(j=>{
+  const v=verdict(j), mark=({mismatch:'!',failed:'×',lost:'×',unknown:'?',unlisted:'?'})[v]||''
+  return '<i class="'+esc(v)+'" title="'+esc(date(j.end)+' · '+names[v]+' · '+(j.result.top||j.result.error||'')+' '+pct(j.result.probability))+'">'+mark+'</i>'
+ })
+ return '<span class="trail" role="img" aria-label="'+esc(t.fp.slice().reverse().map(j=>names[verdict(j)]).join('，')||'无记录')+'">'+'<i></i>'.repeat(24-cells.length)+cells.join('')+'</span>'
+}
+function row(t){
+ const {v,score,delta}=t,good=v==='match', bad=['mismatch','failed','lost'].includes(v)
+ const tag='<span class="chip '+(good?'ok':bad?'bad':'maybe')+'">'+icon(good?'check':bad?'alert':'clock')+names[v]+'</span>'
+ const reason=t.issues.find(x=>!x.includes('指纹')&&!x.includes('固定题'))||t.pending.find(x=>x.includes('未更新'))
+ const extra=v==='mismatch'?'归因于 '+esc(t.f.result.accepted||t.f.result.top):''
+ const points=score!=null?score+' / 3':t.q&&t.q.status!=='done'?'失败':'—'
+ return '<button class="row '+(t.state==='review'?'review':'')+'" data-key="'+esc(t.key)+'"><span><strong>'+esc(t.model)+'</strong><small>'+esc(t.effort)+(reason?' · <span class="reason">'+reason+'</span>':'')+'</small></span><span class="outcome">'+tag+(extra?'<small class="bad">'+extra+'</small>':'')+'</span><span class="plot">'+trail(t)+'</span><span class="score '+(score<3||t.q&&score==null?'bad':'')+'">'+points+(delta?'<em class="'+(delta<0?'bad':'ok')+'">'+(delta<0?'↓':'↑')+Math.abs(delta)+'</em>':'')+'</span><span class="time muted">'+ago(t.f?.end)+'</span><span class="chev">'+icon('arrow')+'</span></button>'
+}
+function detail(j){
+ const r=j.result,u=r.usage||{}
+ if(r.error)return esc(r.error)
+ if(r.verdict)return names[r.verdict]+' · 首选候选 '+esc(r.top)+' '+pct(r.probability)+' · 未知概率 '+pct(r.unknown)
+ if(r.hits)return r.score+'/3 · '+r.hits.map((h,i)=>['算术','代码','排序'][i]+(h?' ✓':' ×')).join('　')
+ if(r.tools!=null)return esc(r.observed_model)+' / '+esc(r.observed_effort)+' · 工具 '+esc(r.tools)+' · 输入 '+esc(u.input_tokens)+' / 输出 '+esc(u.output_tokens)+' · 错误 '+esc(r.errors)
+ return '—'
+}
+function eventRow(j){
+ const stamp=j.end||j.start||j.due
+ return '<div class="event"><div class="flex"><b>'+esc(groupKey(j))+' · '+kinds[j.kind]+'</b><small>'+date(stamp)+'</small></div><p>'+names[j.status]+' · '+esc(j.project||'共享')+(j.start?' · '+Math.round((j.end||Date.now()/1000)-j.start)+' 秒':'')+'　'+detail(j)+'</p><code>'+esc(j.id)+'</code></div>'
+}
+function historyView(){
+ const target=el('target'),current=target.value
+ const keys=[...new Set([...groups.map(t=>t.key),...data.jobs.map(groupKey)])].sort()
+ target.innerHTML='<option value="">全部模型</option>'+keys.map(k=>'<option>'+esc(k)+'</option>').join('')
+ if(keys.includes(current))target.value=current
+ const rows=data.jobs.filter(j=>(!target.value||groupKey(j)===target.value)&&(!el('filter').value||el('filter').value===j.kind)&&(!el('status').value||el('status').value===j.status)).slice(0,150)
+ el('events').innerHTML=rows.map(eventRow).join('')||'<div class="empty">没有符合条件的任务记录</div>'
+}
+function drawer(){
+ const t=groups.find(g=>g.key===selected)
+ if(!t){el('drawer').close();return}
+ const issues=[...t.issues,...t.pending]
+ const note=issues.length?'<p class="'+(t.issues.length?'bad':'maybe')+'">'+issues.join('，')+'。</p>':''
+ const tests=t.quiz.slice().reverse().map(j=>'<span title="'+date(j.end)+'">'+(j.result.score!=null?j.result.score+'/3':names[j.status])+'</span>').join(' → ')
+ el('info').innerHTML='<h2>'+esc(t.model)+'</h2><p>'+esc(t.effort)+' · '+esc(t.projects.join('、'))+'</p>'+note+
+ '<h3>最近一次指纹</h3><p>'+(t.f?date(t.f.end)+'<br>'+detail(t.f):'等待采样')+'</p>'+trail(t)+'<small>左旧右新。归因概率由 ModelTrace 估计，无法直接证明服务端更换了模型。</small>'+
+ '<h3>固定题 · 最近五次</h3><p>'+(tests||'等待采样')+'</p>'+(t.q?'<p>'+date(t.q.end)+'<br>'+detail(t.q)+'</p>':'')+
+ '<h3>托管与外部任务</h3><p>执行中 '+t.runs.filter(j=>j.status==='running').length+' · 排队 '+t.runs.filter(j=>j.status==='queued').length+'</p>'+(t.lastRun?eventRow(t.lastRun):'')+
+ '<button class="link" id="more">查看该模型的任务记录 →</button>'
+}
+function tab(history){
+ el('overview').hidden=history;el('history').hidden=!history
+ el('overviewTab').setAttribute('aria-pressed',!history);el('historyTab').setAttribute('aria-pressed',history)
+ if(data)history?historyView():overview()
+}
+function render(next){
+ const focus=document.activeElement
+ const selector=focus.dataset.key?'[data-key="'+CSS.escape(focus.dataset.key)+'"]':focus.dataset.mode?'[data-mode="'+focus.dataset.mode+'"]':focus.id==='more'?'#more':''
+ data=next;groups=summarize(data)
+ el('demo').hidden=!data.demo
+ if(el('overview').hidden)historyView();else overview()
+ if(el('drawer').open)drawer()
+ if(selector)document.querySelector(selector)?.focus({preventScroll:true})
+}
+el('overviewTab').insertAdjacentHTML('afterbegin',icon('grid'))
+el('historyTab').insertAdjacentHTML('afterbegin',icon('list'))
+el('overviewTab').onclick=()=>tab(false)
+el('historyTab').onclick=()=>tab(true)
+el('filters').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.mode;render(data)}}
+el('models').onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.key;drawer();el('drawer').showModal();el('drawer').scrollTop=0}}
+el('close').onclick=()=>el('drawer').close()
+el('drawer').onclick=e=>{if(e.target===el('drawer')&&e.clientX<el('drawer').getBoundingClientRect().left)el('drawer').close()}
+el('info').onclick=e=>{if(e.target.id==='more'){el('drawer').close();el('filter').value=el('status').value='';tab(true);el('target').value=selected;historyView();window.scrollTo(0,0)}}
+for(const id of ['filter','target','status'])el(id).onchange=historyView
+async function refresh(){
+ try{
+  const res=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  if(!res.ok)throw Error()
+  const raw=await res.text(), signature=raw+Math.floor(Date.now()/60000)
+  if(signature!==cached||el('history').hidden===false){render(JSON.parse(raw));cached=signature}
+  el('clock').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})
+  el('offline').hidden=true;document.querySelector('.dot').style.background=''
+ }catch{
+  el('offline').hidden=false;el('clock').textContent='连接中断';document.querySelector('.dot').style.background='#d45130'
+ }finally{setTimeout(refresh,5000)}
+}
+refresh()
+</script></body></html>

@@ -1,0 +1,1 @@
+{"name":"modeltrace-monitor","version":"0.1.0","description":"本机模型指纹、固定题与并发监测","mcpServers":"./.mcp.json","interface":{"displayName":"ModelTrace Monitor","shortDescription":"在独立面板查看模型变化","logo":"./icon.svg"}}
