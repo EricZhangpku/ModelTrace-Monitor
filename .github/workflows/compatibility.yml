@@ -1,0 +1,49 @@
+name: Compatibility
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run --frozen python -m unittest discover -s tests -v
+      - name: Use preinstalled Edge when available
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          if (Test-Path $edge) { "BROWSER_BIN=$edge" >> $env:GITHUB_ENV }
+      - run: uv run --frozen --with playwright python tests/run_browser.py
+
+      - name: Install pinned Codex CLI for loopback replay
+        if: matrix.python == '3.13'
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mt-cli" --no-audit --no-fund --ignore-scripts @openai/codex@0.177.3
+          uv run --frozen python - <<'PY'
+          import os, pathlib, subprocess
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "mt-cli/node_modules"
+          name = "codex.exe" if os.name == "nt" else "codex"
+          cli, = root.glob("**/vendor/*/bin/" + name)
+          version = subprocess.check_output([cli, "--version"], text=True).strip()
+          if version != "codex-cli 0.177.3":
+              raise SystemExit("Unexpected Codex CLI version")
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as f:
+              print(cli.parent, file=f)
+          PY
+      - name: Compare baseline and monitored requests on loopback
+        if: matrix.python == '3.13'
+        env:
+          MT_OFFLINE_CLI_TEST: '1'
+        run: uv run --frozen python -m unittest discover -s tests -p test_equivalence.py -v

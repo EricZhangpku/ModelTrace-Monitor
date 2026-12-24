@@ -4,224 +4,170 @@
 
 # ModelTrace Monitor
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · v0.2.0
 
-**Model behavior monitoring and concurrency control for Codex benchmarks** · v0.1.0
+**ModelTrace Monitor uses behavioral fingerprints to flag possible GPT model switches and identity mismatches during long Harbor rollouts.** If a different model handles the tasks, researchers may attribute the score to the wrong model. If the model changes mid-run, a single score may combine results from several models. Either case weakens the reliability of model comparisons and makes the experiment harder to reproduce.
 
-[Methods](#methods) · [Scheduling and overhead](#scheduling) · [Limitations](#validation) · [Setup and integration](#integration) · [Operations](#operations)
+Monitor collects independent samples and compares their fingerprints with the reference for each requested model. The dashboard shows when mismatches first appeared, whether they persisted, and how many checks were missed. Use the timestamps to identify which Harbor tasks warrant review. A fingerprint mismatch alone cannot establish which model handled a specific task.
 
-## Overview
+**Start Harbor first, then launch Monitor in a separate terminal.** Monitor samples each model at startup and hourly, using a fresh Docker container for every sample. Trial containers need no plugin. Harbor retains control of prompts, tools, timing and scoring. Probes consume subscription quota and may share network and host resources with the evaluation.
 
-ModelTrace Monitor builds on [xqy2006/ModelTrace](https://github.com/xqy2006/ModelTrace), which provides the number selection prompts, reference fingerprints, and attribution algorithm. This project adds scheduled sampling, rollout log analysis, repeated testing on a fixed set of questions, shared concurrency limits, and a browser dashboard.
+[ModelTrace](https://github.com/xqy2006/ModelTrace/tree/9dfc8ae9e6a162b5a7f27e088bf7db7e2ecca6ab) provides the number-selection challenges, attribution algorithm and [reference bank](vendor/data/unified_bank.json) under its [MIT license](vendor/LICENSE). This project adds Harbor process tracking, disposable sampling containers and reporting.
 
-During a long benchmark run, task difficulty, execution settings, and service conditions can all change. A drop in scores alone cannot distinguish these effects. ModelTrace Monitor aligns three observations by model configuration and timestamp. Client logs document execution settings, behavioral fingerprints capture patterns in model outputs, and repeated questions measure performance on identical inputs.
+![Dashboard with synthetic data](preview.png)
 
-The plugin can run tasks directly or coordinate an existing benchmark runner. Projects that subscribe to the same model ID and reasoning effort share probe results.
+## First run
 
-## Architecture
+Use Python 3.11+, uv and Docker with Linux containers. Run Monitor where it can see the main `harbor run` or `harbor job run` process. For WSL, use the same distribution as Harbor. On a cluster, use the node running the main Harbor process.
 
-A **rollout** is one independent attempt at a benchmark task. The scheduler allocates one concurrency slot per job. The monitor samples each distinct **model ID and reasoning effort** pair. A probe captures behavior at the time of sampling, so several rollouts may share the same observation.
+If you used an earlier version, read [Upgrading](#upgrading) first. The command line works without installing the MCP plugin. To delegate monitoring to an agent, complete step 1 and follow [Controller integration](#controller-integration).
 
-```mermaid
-flowchart LR
-    A["Agent / CLI"] -->|Register models or submit tasks| Q["SQLite job queue"]
-    B["External runner"] -->|Request a slot| Q
-    Q --> S["Scheduler"]
-    S -->|Mode A| C["Managed rollout"]
-    S -->|Mode B| D["External rollout"]
-    S --> P["Fingerprint and fixed-question probes"]
-    C --> L["Log parser"]
-    D -->|If JSONL is available| L
-    L --> R["Monitoring records"]
-    P --> R
-    R --> W["Read-only dashboard"]
-```
+### 1. Build the image and sign in before the evaluation
 
-| Component | Implementation | Responsibilities |
-| --- | --- | --- |
-| Interfaces | [bridge.py](bridge.py) | Expose registration, submission, and status queries through the Model Context Protocol (MCP) and CLI. Serve read-only dashboard data. |
-| Scheduler | [monitor.py](monitor.py) | Manage subscriptions, queues, concurrency slots, heartbeats, and log parsing. |
-| Execution engine | [engine.py](engine.py) | Create temporary environments, invoke Codex CLI, collect samples, and score responses. |
-| Attribution | [fingerprint.py](vendor/fingerprint.py) · [v6_portable.py](vendor/v6_portable.py) | Generate number selection prompts, estimate candidate probabilities, and determine attribution. |
-| Dashboard | [index.html](index.html) | Summarize model status, fingerprint history, fixed-question scores, and job details. |
-
-The browser polls the monitoring service every five seconds. MCP tools return registration counts, job IDs, queue statistics, or the dashboard URL on request. Scheduled probes and browser refreshes run independently of the main conversation. Probe answers and historical records stay out of the conversation unless explicitly retrieved.
-
-<a id="methods"></a>
-
-## Monitoring methods
-
-| Source | Schedule | Measurements | Additional CLI processes |
-| --- | --- | --- | --- |
-| Rollout logs | After each rollout | Client settings, elapsed time, token usage, tool events, and errors | None |
-| Behavioral fingerprints | On registration, then hourly | Attribution decision, top candidate probability, and unknown-source probability | 3 per round |
-| Fixed questions | On registration, then every 3 hours | Per-question outcomes and total score | 3 per round |
-
-### Rollout logs and metric definitions
-
-The parser accepts native Codex session JSONL and event streams from `codex exec --json`. Their event schemas differ. Record the log source when comparing runs.
-
-| Metric | Measurement | Interpretation |
-| --- | --- | --- |
-| Model and reasoning settings | `model`, `effort`, and `service_tier` from the last `turn_context` event | These are client observations. A missing tier leaves the speed setting unconfirmed. |
-| Elapsed time | Job completion time minus the time the scheduler granted a slot | Includes process startup and runner overhead. Excludes queue time. |
-| Token usage | Last available `total_token_usage` or `usage` field | Aggregation can differ across log formats. Inspect the raw events for multi-turn runs. |
-| Tool calls | Recognized function calls or completed command, MCP, search, and file change events | Counts events. Missing events can also produce a zero count. |
-| Errors | Error and failure events, including recognized rate-limit signals | A single incident may produce multiple events. |
-
-In Mode B, the monitor retains the task ID, scheduling status, and elapsed time even when no log is supplied. The external runner retains the original trajectories and benchmark scores.
-
-### Behavioral fingerprints and attribution
-
-Each round uses [ModelTrace](vendor/fingerprint.py) to generate three prompts, each executed in a separate process. Each prompt requests a sequence of integers between 1 and 355 inclusive. The three target lengths are sampled without replacement from 308 through 342. For a target length $n$ and a parsed count $k$, each response must satisfy
-
-$$
-k \geq \max\left(80,\left\lceil 0.55n \right\rceil\right).
-$$
-
-If any response falls below this threshold, the round fails with `short_sample`. A tool call detected during an active probe causes the round to fail with `tool_assisted`. Neither failure counts as a fingerprint mismatch.
-
-Version 0.1.0 uses the default attribution parameters and [reference bank](vendor/data/unified_bank.json) from [ModelTrace commit 09a0ae5](https://github.com/xqy2006/ModelTrace/tree/09a0ae5009d943aa6cb5dd3c914b83b7e70826ac), distributed under the [upstream MIT license](vendor/LICENSE). This snapshot contains number selection statistics for 22 model IDs. The algorithm compares the three new responses against these reference profiles.
-
-`prediction` identifies the highest-ranked candidate. `accepted_model` identifies the candidate the algorithm accepts. The algorithm can return a top candidate while declining to make an attribution.
-
-| Order | Condition | Recorded value | Action |
-| --- | --- | --- | --- |
-| 1 | The registered model ID is absent from the reference bank. | `unlisted` | Retain candidate information and mark the result as inconclusive. |
-| 2 | The ID is present, but the algorithm accepts no candidate. | `unknown` | Mark the result as inconclusive. |
-| 3 | The accepted ID matches the registered ID. | `match` | Continue routine sampling. |
-| 4 | The algorithm accepts a different ID. | `mismatch` | Wait at least 60 seconds before retesting. Run at most two additional rounds if mismatches persist. |
-
-The monitor compares full model IDs. Aliases, version suffixes, and reference bank coverage can affect the decision. Candidate probabilities describe how the algorithm attributes the sample. They cannot establish how the service routed an individual rollout.
-
-### Fixed questions and scoring
-
-Three questions cover integer arithmetic, Python code comprehension, and ordering constraints. Each runs in a separate process and requests only the answer. The scorer strips leading and trailing whitespace, then awards one point for an exact string match. It records each outcome and a total from 0 to 3.
-
-Repeating identical questions controls for differences in item difficulty between observations. The three questions cover a narrow range of skills, and formatting differences can cost points. Assessing domain-specific performance requires the original responses, independent benchmark scores, and comparable repeated trials.
-
-<a id="scheduling"></a>
-
-## Scheduling and overhead
-
-### Concurrency control
-
-The scheduler checks capacity and claims a job in a single SQLite write transaction. Defaults allow **4 concurrent jobs globally**, **2 per model ID**, and **1 active probe round across all configurations**. Probes and rollouts share the global capacity. The scheduler starts at most one job per iteration, then waits one second.
-
-Due probes take priority. For a new configuration with no prior observations, regular jobs wait until the first fingerprint and fixed-question rounds have each completed or failed. A fingerprint mismatch triggers a retest. A recognized rate-limit signal pauses dispatch while running jobs continue.
-
-Jobs send a heartbeat every 15 seconds. The scheduler marks a job as lost after more than 120 seconds without a heartbeat. The underlying process may still be running, so check its status before resuming dispatch. Concurrency limits apply only to jobs sharing the scheduling database. They do not constrain independent clients or individual network requests within a CLI process.
-
-### Estimated sampling overhead
-
-Let $M$ denote the number of distinct model configurations. Initial sampling includes one fingerprint round and one fixed-question round per configuration. Each subsequent three-hour period includes three fingerprint rounds and one fixed-question round. Assuming all rounds complete without retries or scheduling delays, the expected process counts are
-
-$$
-C_{\mathrm{initial}} = 6M, \qquad
-C_{\mathrm{3h}} = (3\times3 + 1\times3)M = 12M.
-$$
-
-| Configurations | Initial sampling | Each subsequent 3-hour period | Subsequent hourly average |
-| ---: | ---: | ---: | ---: |
-| 1 | 6 | 12 | 4 |
-| 7 | 42 | 84 | 28 |
-
-These figures count **Codex CLI process launches**. A process may make multiple service requests. Measure token consumption and subscription usage separately. A mismatch can add up to six launches across two retests. The scheduler measures the next interval from the start of the previous round. Retries, queueing, pauses, and system sleep can shift the schedule. Use recorded timestamps in analyses.
-
-## Dashboard and review workflow
-
-![Dashboard showing seven simulated model configurations](preview.png)
-
-*Figure 1. The dashboard displays simulated model names, job counts, and measurements. The current interface is in Simplified Chinese.*
-
-In Figure 1, `demo-beta` has two consecutive fingerprint mismatches and a fixed-question score that fell from 3 to 2. Either observation independently triggers review. `demo-gamma` still scores 3, but the fingerprint algorithm declined attribution, so its status is inconclusive.
-
-The overview prioritizes configurations that need review, including fingerprint mismatches, scores below 3, failed probes, and recent job anomalies. In the absence of those conditions, missing samples, inconclusive attribution, and stale results appear as pending confirmation. Fingerprints become stale after two hours and fixed-question scores after six hours.
-
-Each history strip shows up to 24 fingerprint rounds, newest on the right. Each colored cell represents one round, including retests, so adjacent cells can span unequal intervals. Select a model to inspect candidate probabilities, the last five fixed-question scores, and related jobs. The job history shows up to 150 records and supports filtering by model, job type, and status.
-
-When reviewing a change, check the logged model ID, reasoning effort, and errors first. Compare probe timestamps, attribution decisions, and individual question outcomes against benchmark scores from the same period. The dashboard keeps these observations separate so each can be examined on its own.
-
-<a id="validation"></a>
-
-## Scope and limitations
-
-Fingerprinting and repeated questions help identify periods that warrant investigation. Probes run in independent sessions and cannot identify the backend model that served each concurrent task. For comparisons across batches, hold the Codex CLI version, model ID, reasoning effort, service tier, runner version, and reference bank version constant. Retain the actual sampling timestamps.
-
-[Functional tests](tests/test_local.py) and [browser tests](tests/dashboard.py) cover scheduling, log parsing, scoring, and dashboard interactions with simulated inputs. False positive and false negative rates for live attribution and the effect of probing on benchmark throughput remain unmeasured.
-
-<a id="integration"></a>
-
-## Setup and integration
-
-### Requirements and startup
-
-The project targets macOS and requires Python 3.11 or later, uv, and an authenticated Codex CLI. Run these commands from the repository root.
+Open the Monitor source directory and verify that Docker is connected to a trusted engine. In Windows PowerShell, replace `./modeltrace` with `.\modeltrace.cmd` throughout this guide. On any platform, `uv run --frozen python bridge.py` is an equivalent entry point.
 
 ```sh
-uv sync --frozen
-sh install.sh
-uv run python bridge.py serve
+./modeltrace build
+./modeltrace login
+./modeltrace check
 ```
 
-Skip `sh install.sh` if you only need the CLI or Python interface. After plugin installation, start a new Codex session to load it. Keep the service running and use `uv run python bridge.py open` in another terminal to open the dashboard. Closing the browser leaves scheduling active.
+Complete the [Codex device login](https://developers.openai.com/codex/auth/) with the **same ChatGPT account you use for Harbor**. Look for `codex-cli 0.177.3 · ChatGPT`. This confirms the probe client's version and login type. Monitor never reads Harbor's credentials, so you need to verify that the accounts match.
 
-Managed rollouts and active probes use separate working directories and temporary `CODEX_HOME` directories. The runner copies the existing `auth.json` file for authentication. Environments that rely exclusively on the system keychain or custom authentication require separate compatibility checks.
+### 2. Start Harbor, then start Monitor
 
-### Register a project
-
-**Registration schedules active probes for new configurations as soon as the scheduler is running. These probes consume quota.** Registration alone does not submit benchmark rollouts. Replace `model-a` and `model-b` with valid model IDs.
+Launch Harbor as usual. Open a second terminal in the Monitor directory and run the following command to open the dashboard.
 
 ```sh
-uv run python bridge.py start paper model-a model-b
+./modeltrace start --open
 ```
 
-Agents can call `start(project="paper", models=["model-a", "model-b"], effort="xhigh")` over MCP. Each call replaces the project's entire model list. Removing a model or changing its reasoning effort cancels queued jobs for the affected configuration in that project. The default reasoning effort is `xhigh`.
+Enter comma-separated model IDs. Select the main process by its start time or enter its process ID (PID). Keep this terminal open and save the `Monitor request` ID it prints. The dashboard currently uses Simplified Chinese. `首轮检测` means the first round has started. On shared nodes, use `--no-web` in place of `--open`.
 
-> **Example agent instruction**  
-> Register model-a and model-b for project paper with xhigh reasoning effort. Start scheduled probes and use Mode B to integrate the existing runner. Do not submit benchmark tasks yet. Return only the number of registered models and the dashboard URL.
-
-### Mode A · Managed rollouts
-
-Use Mode A for tasks that require only a text prompt. The following command submits one rollout.
+For a noninteractive start, run `./modeltrace list` to find the PID. Replace the example PID and model IDs below with your own.
 
 ```sh
-echo 'Calculate 23 × 17. Return only the integer.' | uv run python bridge.py submit paper model-a
+./modeltrace start --pid 12345 --models gpt-5.6-sol gpt-6-astra --name study-01 --effort xhigh
 ```
 
-The equivalent MCP call is `submit(project="paper", model="model-a", prompt="Calculate 23 × 17. Return only the integer.")`. It returns a job ID. The runner stores the answer, prompt, event stream, and error log under that ID. Successful runs also retain the working directory.
+**To cancel early, press Ctrl+C in Monitor's terminal before stopping Harbor.** If you stop only Harbor, Monitor treats the disappearing process as a normal exit and may spend quota on a final round. See [Cancelling a watch](#cancelling-a-watch) for scripts and controllers.
 
-### Mode B · External runner
+### 3. Read the results
 
-Use Mode B if your benchmark already handles data loading, sandboxing, and scoring. Add the repository root to the runner's Python module search path. Acquire one slot around each single-task execution.
+Select a model in the overview (`监测概览`) to see its latest 24 fingerprints. Check for missing initial or hourly measurements before interpreting the verdict. The leading candidate ranks first among the references. The algorithm accepts it only if it passes the decision thresholds.
 
-```python
-from monitor import acquire_slot
+| Dashboard verdict | Interpretation |
+| --- | --- |
+| Match · 匹配 | The algorithm accepted the requested model. |
+| Mismatch · 不匹配 | The algorithm accepted a different model. Review adjacent samples and the original records. |
+| Inconclusive · 无法归因 | No candidate passed the checks, even if the leading probability was high. |
+| Unlisted · 指纹库未收录 | The bank has no entry for the requested model, so a match cannot be assessed. |
 
-with acquire_slot("paper", "model-a", "case-001", trace="case-001.jsonl") as job_id:
-    run_one_case()  # Replace with your runner's single-task function.
-```
+Fingerprints describe behavior at the time of sampling. They cannot establish a backend model switch, an account-wide change or a change in scientific task performance on their own.
 
-Each parallel task requests its own slot. The default wait timeout is one hour. The function must wait for child processes to exit and raise an exception on failure. Pass the unique JSONL file for the task as `trace`. The monitor parses it when the context exits. Omit `trace` to record scheduling information alone.
+When monitoring ends, the dashboard server shuts down. The terminal prints the HTML report path. To review past runs, start `./modeltrace serve` in one terminal and run `./modeltrace open` in another. The dashboard listens on loopback at `127.0.0.1:8791` by default. Each server generates a new access link. Keep it private.
 
-The external runner controls model settings, sandbox permissions, and scoring. If probes and external tasks use different service endpoints or runtime settings, record both configurations and account for those differences when interpreting results.
+## Schedule and cost
 
-<a id="operations"></a>
+For each model, Monitor runs three samples in sequence, each in a fresh container with its own Codex CLI process. It combines the three responses into one attribution. A full round for seven models takes 21 sampling CLI invocations. Service requests and quota usage can differ from that count.
 
-## Operations
+| Event | Action |
+| --- | --- |
+| Startup checks pass | Begin the first round immediately. |
+| Each hour from the start of the first round | Check models in sequence. Rotate the starting point after an unfinished round. Missed rounds are never replayed. |
+| Normal exit after more than 30 minutes of confirmed Harbor runtime | Run one final round. |
+| Harbor ran for at most 30 minutes or the cutoff could not be confirmed | Skip the final round. |
+| Monitor receives a cancellation | Attempt to stop the active sample and skip remaining checks. Work already accepted by the provider may still consume quota. |
 
-### Scheduler commands
+For example, suppose Monitor starts 25 minutes into a Harbor run and Harbor exits normally 10 minutes later. No hourly check is due yet. Harbor ran for 35 minutes, so Monitor still performs the final round. On normal exit, Monitor lets the active sample finish, drops pending initial and hourly samples, and labels samples that span the exit.
+
+**Hourly coverage = on-time completions ÷ (on-time completions + missed checks).** Each model has its own count. A full sample set counts even if attribution is inconclusive. Skipped, failed, late and incomplete checks count as missed. Initial, final and in-progress checks are excluded. Older runs without scheduling data have no coverage estimate.
+
+Monitor checks one model at a time. If a check reaches the next hourly boundary, that model goes first in the next scheduled round. If the first model alone uses the entire hour, the next model goes first instead. Rotation helps distribute missed checks. Reduce the model list if rounds regularly exceed one hour. Only one watcher can use a given user profile at a time.
+
+## Cancelling a watch
+
+- **From another terminal**, run `./modeltrace cancel --request REQUEST_ID`, then confirm `cancelled` with `./modeltrace status --request REQUEST_ID`. Substitute the ID printed at startup. With a single active watcher, `./modeltrace cancel` also works. Cancelling Monitor leaves Harbor running.
+- **From a controller**, call `cancel(request=...)` and confirm the result with `status(request=...)` before stopping Harbor through your usual workflow.
+- **From a cluster or script**, pass `--outcome-file PATH` to Monitor. Choose a new file in an existing private directory outside the trial workspace for each job. Have the job script write `0` or `success` for success and a nonzero exit code or `cancelled` for cancellation. If the result fails to arrive within 30 seconds of process exit, Monitor cancels the watch and skips the final round.
+
+<details>
+<summary>Example for a Bash job script</summary>
+
+Place this snippet in the job script immediately before the original Harbor command. Let the script exit with that command's status. Pass the printed path to Monitor with `--outcome-file`.
 
 ```sh
-uv run python bridge.py status             # Count jobs by status
-uv run python bridge.py open               # Open the dashboard in the default browser
-uv run python bridge.py limits 2 1 pause   # Set global and per-model limits to 2 and 1, then pause dispatch
-uv run python bridge.py limits 2 1 resume  # Resume with those limits
-uv run python bridge.py stop paper         # Unsubscribe the project and cancel its queued jobs
+result_dir=$(mktemp -d) || exit 1
+result="$result_dir/harbor.exit"
+printf '%s\n' "$result"
+trap 'rc=$?; printf "%s\n" "$rc" > "$result.tmp" && mv "$result.tmp" "$result"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# Run the original Harbor command here.
 ```
 
-Agents can call `status()`, `dashboard()`, and `stop(project="paper")`. Unsubscribing leaves running jobs active. Once the last project unsubscribes from a configuration, the scheduler stops scheduling new probes for it.
+Sending SIGTERM to Monitor also requests cancellation. A forced kill can prevent cleanup and reporting.
 
-### Data management
+</details>
 
-The scheduler, MCP service, and external runner must share a data directory. Set `MT_HOME` to override its location. Run records may contain private prompts, answers, and trajectories. Store them outside the public repository and restrict access from benchmark sandboxes.
+## History and exports
+
+Select a run in `监测批次`. Use `历史查询` to filter by model, time, status and more. Each page shows 150 records. Exports include every matching record.
+
+Use the `request` ID for status and cancellation and the `run_id` for exports. Run the first command with your request ID, then substitute the full `run_id` from its output in the third command. The second command exports fingerprints across all runs. Choose a new filename for each export.
+
+```sh
+./modeltrace status --request REQUEST_ID
+./modeltrace export csv checks.csv --kind fingerprint
+./modeltrace export json results.json --experiment RUN_ID
+```
+
+The default directory `~/.modeltrace-monitor/` holds `watch.sqlite`, `RUN_ID.html` and `RUN_ID.json`. The run report includes coverage. The JSON export contains individual records. Both JSON files may contain fingerprint responses. Keep them private. Monitor exits with `0` for completion, `2` for missing checks or incomplete log imports, and `130` for cancellation. Use Harbor's records to determine evaluation success.
+
+**Compare reference banks.** The current bank lists 23 models, including separate entries for GPT-6.2 Astra and GPT-6.3 Astra. The [previous bank](vendor/data/legacy.json) from [ModelTrace 09a0ae5](https://github.com/xqy2006/ModelTrace/tree/09a0ae5009d943aa6cb5dd3c914b83b7e70826ac) lists 22. Switching banks locally rescores each model's latest finished check if it succeeded and all responses are available. Rescoring uses the current algorithm, makes no model calls and preserves the original results. Trend lines are separate for each bank checksum. JSON records include the upstream revision, checksum and attribution criteria.
+
+**Optional trial log summaries.** Monitor ignores trial logs by default. Pass `--logs DIR` at startup to read Codex JSONL files after normal exit and any final checks. Use a directory dedicated to this run. Multiple files for one trial count separately. Monitor stores relative paths, file digests, visible settings, token usage, tool and error counts, and observed time spans. Trial prompts and answers are excluded. Reports count unreadable and damaged files.
+
+**Trial context warning.** If imported logs contain Monitor tool definitions or calls, the overview displays an alert. Click `查看相关日志` to locate the files or select `上下文告警` in history. The run list, HTML report and CLI status show the number of flagged logs. CSV and JSON mark individual records with `monitor_tool_visible`. Review the trial plugin and MCP settings. Missing logs or incomplete tool records cannot rule out a loaded tool.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Harbor is missing from the list | Verify that the main process is running in the same environment. Chat IDs, SSH windows, submission scripts and individual trial PIDs cannot identify the entire job. |
+| `starting` or `failed` | Check `status` with the request ID and inspect `reason`. `starting` means preparation is in progress. Unavailable models, unsupported reasoning effort, exhausted quota or an inconclusive quota check stop monitoring. |
+| Dashboard unavailable | Check for `--no-web`. Run `./modeltrace open` for the current link. For a port conflict, set the same `MT_PORT` in both terminals before starting and opening the dashboard. |
+| Changing `MT_HOME` kept the same login | `MT_HOME` selects the records directory only. To switch accounts, stop monitoring and run `./modeltrace login` again. |
+
+`--effort` sets the reasoning effort for probes only and defaults to `xhigh`. Probes do not request priority service. Monitor stops if the client reports a default tier of `priority` or `fast`. There is no API key fallback.
+
+**On shared computers**, give each researcher a separate OS account, private home and private records directory. Monitor derives the Docker login volume name from the OS user, home directory and a random ID created on first login. Keep `~/.modeltrace-monitor/login-id-v2` in place. Sessions with the same user and home share a login. Docker administrators can access the volumes. Use separate Docker engines or VMs for stronger isolation.
+
+## Upgrading
+
+1. Stop the previous Monitor. Run `uv run --frozen python install.py --check-upgrade` from the Monitor checkout outside the trial workspace. It inspects default and current user-level Codex configurations for active Monitor plugin and MCP registrations without editing them. The `start` command does not run this check automatically.
+2. Disable any old registration in the trial profile, repeat the check and start a fresh trial session. Review project configuration and runner-provided tools separately. Keep trial workspaces and temporary directories outside the plugin tree. A parent plugin manifest can affect skill names.
+3. Rebuild the image and sign in again. This version never mounts or migrates the old shared volume `modeltrace-gpt-login-v1`. Previous login data, plugin directories and `monitor.sqlite` remain untouched. The dashboard reads `watch.sqlite`. If you lose the local ID file, sign in again.
+
+## Controller integration
+
+To use a controller agent, install Codex CLI and run `uv run --frozen python install.py`. Use the printed `CODEX_HOME` only in a separate controller session. Keep it out of the trial process. Adapt this instruction for the controller by replacing the example model ID.
+
+> List live Harbor processes with `harbor_runs()`. If several are running, ask me to select one. Confirm my approval to spend subscription quota, then call `watch(models=["gpt-5.6-sol"], pid=..., born=...)` with the exact PID and creation time returned for the selected process. Save the returned `request` and use `status(request=...)` to confirm this run has reached the initial round or a later active stage. Report the run ID, state and context alert count. Keep private links and monitoring details out of trial sessions.
+
+Use `no_web=True` on shared nodes and `outcome_file=...` for job outcome files.
+
+## Offline tests
+
+Prepare dependencies in advance. These tests use synthetic data and require no account. Set `BROWSER_BIN` to an installed Chromium browser or Edge. Otherwise the browser suite attempts to install Chromium.
+
+```sh
+uv run --frozen python -m unittest discover -s tests -v
+uv run --frozen --with playwright python tests/run_browser.py
+```
+
+With Codex CLI installed, set `MT_OFFLINE_CLI_TEST=1` and repeat the first command to compare two requests to a local mock service with and without monitoring. CI uses Python 3.13 and Codex CLI 0.177.3. This checks client request construction. Live routing and quota effects remain outside its scope. With the probe image built, run `uv run --frozen python tests/offline_container.py` for short and long jobs in disconnected containers.
+
+## License
+
+[MIT](LICENSE) © 2026 EricZhangpku. Bundled ModelTrace code and reference data retain the [upstream MIT notice](vendor/LICENSE).

@@ -1,0 +1,5 @@
+probe/entry.sh text eol=lf
+modeltrace text eol=lf
+modeltrace.cmd text eol=crlf
+vendor/data/unified_bank.json text eol=lf
+vendor/data/legacy.json text eol=lf

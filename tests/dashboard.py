@@ -1,12 +1,9 @@
 """From repo root: uv run --with playwright python tests/dashboard.py [--preview]. Requires Playwright Chromium."""
 
-from playwright.sync_api import sync_playwright
-from pathlib import Path
-import time, os, sys
+from browser_session import browser_page, capture
+import time
 
-with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get("BROWSER_BIN"))
-    page = b.new_page(viewport={"width": 1340, "height": 810})
+with browser_page(1340, 810) as page:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     jobs = []
@@ -45,37 +42,34 @@ with sync_playwright() as p:
                 ),
             )
             jobs.append(j)
-            if not k % 3:
-                score = 2 if i == 1 and not k else 3
-                jobs.append(
-                    dict(
-                        j,
-                        kind="capability",
-                        result=dict(score=score, hits=[True, True, score == 3]),
-                    )
-                )
-    for i in range(8):
-        jobs.append(
-            dict(
-                targets[i % 7],
-                kind="external",
-                start=time.time() - 30 if i < 3 else None,
-                due=time.time(),
-                end=None,
-                status="running" if i < 3 else "queued",
-                id="demo",
-                result={},
-            )
-        )
     data = dict(
         demo=True,
         jobs=sorted(jobs, key=lambda j: -(j["end"] or j["due"])),
         targets=targets,
-        settings=dict(capacity=4, per_model=2, paused=False),
+        run=dict(pid=321, created=time.time(), stage="watching"),
     )
 
     def route(r):
-        if r.request.url.endswith("state"):
+        if r.request.url.endswith("history.js"):
+            r.fulfill(path="history.js", content_type="text/javascript")
+        elif r.request.url.endswith("catalog"):
+            r.fulfill(json=dict(configs=targets, experiments=[], workers=[]))
+        elif "/history?" in r.request.url:
+            r.fulfill(
+                json=dict(
+                    snapshot=10,
+                    page=1,
+                    total=8,
+                    jobs=[
+                        j
+                        for j in jobs
+                        if j["model"] == "demo-beta" and j["kind"] == "fingerprint"
+                    ][:8],
+                )
+            )
+        elif "/trend?" in r.request.url:
+            r.fulfill(json=dict(points=[]))
+        elif r.request.url.endswith("state"):
             r.fulfill(json=data)
         else:
             r.fulfill(
@@ -88,16 +82,48 @@ with sync_playwright() as p:
     assert page.locator(".row").count() == 7
     assert "demo-beta" in page.locator("h1").inner_text()
     assert page.locator(".row").last.bounding_box()["y"] < 660
-    if "--preview" in sys.argv:
-        page.screenshot(path="preview.png", clip=dict(x=0, y=0, width=1340, height=724))
+    import copy
+
+    illustration = copy.deepcopy(data)
+    illustration["targets"] = illustration["targets"][:3]
+    illustration["jobs"] = [
+        j
+        for j in illustration["jobs"]
+        if j["model"] in [t["model"] for t in illustration["targets"]]
+    ]
+    illustration["run"]["coverage"] = {}
+    for i, t in enumerate(illustration["targets"]):
+        illustration["run"]["coverage"][t["model"]] = {
+            "fingerprint": dict(
+                planned=8,
+                missed=int(i == 2),
+                completed=8 - int(i == 2),
+                pending=0,
+                baseline="complete",
+            )
+        }
+        t["cost"] = dict(
+            seconds=1080 + i * 150,
+            calls=27 - 3 * int(i == 2),
+            input=208000 + i * 1135,
+            output=22100 + i * 843,
+        )
+    page.evaluate("render", illustration)
+    assert "95.83%" in page.inner_text("#coverage")
+    page.set_viewport_size(dict(width=1280, height=940))
+    capture(page, "preview.png", full_page=True)
+    page.set_viewport_size(dict(width=1340, height=810))
+    page.evaluate("render", data)
     page.click("[data-mode=review]")
     assert page.locator(".row").count() == 1
     page.click(".row")
     assert "91.0%" in page.inner_text("#info")
     page.click("#more")
+    page.wait_for_selector("#target option", state="attached")
     assert page.input_value("#target") == "demo-beta / xhigh"
-    page.select_option("#filter", "capability")
-    assert page.locator(".event").count() == 8
+    page.select_option("#filter", "fingerprint")
+    page.wait_for_selector("#events .event")
+    assert page.locator("#events .event").count() == 8
     page.click("#overviewTab")
     page.click("[data-mode=pending]")
     assert "demo-gamma" in page.inner_text("#models")
@@ -108,18 +134,22 @@ with sync_playwright() as p:
         page.click(".row.review")
         assert page.is_visible("#drawer")
         page.keyboard.press("Escape")
-    page.evaluate("render({settings:data.settings,targets:[],jobs:[]})")
+    page.evaluate("render({run:null,targets:[],jobs:[]})")
     assert "尚未登记" in page.inner_text("h1")
-    data["settings"]["paused"] = True
-    page.evaluate("next=>render(next)", data)
-    assert "暂停" in page.inner_text("h1")
-    data["settings"]["paused"] = False
     data["targets"] = targets[:1]
     page.evaluate("next=>render(next)", data)
     assert "未发现异常" in page.inner_text("h1")
+    assert not page.is_visible("#contextAlert")
+    data["run"]["context_alerts"] = 2
+    page.evaluate("render", data)
+    assert page.is_visible("#contextAlert")
+    assert "答题上下文需复核" in page.inner_text("h1")
+    assert "未发现异常" not in page.inner_text("h1")
+    assert page.evaluate("document.body.scrollWidth<=innerWidth")
+    data["run"]["context_alerts"] = 0
     data["jobs"] = []
     page.evaluate("next=>render(next)", data)
     assert "待确认" in page.inner_text("h1")
+    assert not page.is_visible("#contextAlert")
     assert not errors, errors
     print("Dashboard checks passed")
-    b.close()

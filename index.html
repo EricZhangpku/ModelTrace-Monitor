@@ -14,7 +14,7 @@ button,select{cursor:pointer}
 [hidden]{display:none!important}
 header{background:white;border-bottom:1px solid var(--line)}
 .bar,main{width:min(1180px,93%);margin:auto}
-.bar,nav,.brand,.flex,.headline,.tools,.row,.columns,.trail,.chip,.score,.filters,.meta{display:flex;align-items:center}
+.bar,nav,.brand,.flex,.headline,.tools,.row,.columns,.trail,.chip,.filters,.meta{display:flex;align-items:center}
 .bar{gap:5%;min-height:68px}
 .brand{gap:10px;font-size:19px;letter-spacing:-.6px}
 .brand span{font-weight:400;color:var(--muted)}
@@ -38,11 +38,9 @@ h1{overflow-wrap:anywhere;font-size:28px;line-height:1.3;letter-spacing:-.6px}
 p{color:var(--muted);margin-top:7px;overflow-wrap:anywhere}
 #summary{min-width:0;flex:1}
 #summary p{font-size:15px}
-#queue{border-left:1px solid var(--line);padding-left:30px;min-width:274px}
+#runStatus{border-left:1px solid var(--line);padding-left:30px;min-width:274px}
 .flex,.tools{justify-content:space-between;gap:10px}
-#queue small,small,.muted{color:var(--muted);font-size:13px}
-.meter{background:#e9eff1;height:6px;border-radius:6px;overflow:hidden;margin:10px 0 7px}
-.meter i{display:block;height:100%;background:#228c7d}
+small,.muted{color:var(--muted);font-size:13px}
 .tools{margin:27px 0 14px;flex-wrap:wrap}
 h2{font-size:19px}
 .filters{padding:3px;border:1px solid var(--line);background:#edf1f3;border-radius:10px;gap:3px}
@@ -51,7 +49,7 @@ h2{font-size:19px}
 .filters span{margin-left:6px;font-size:12px}
 .filters button:hover,nav button:hover{color:var(--good)}
 #models{overflow:hidden}
-.row,.columns{display:grid;grid-template-columns:1.3fr 1.1fr 1.38fr .87fr .67fr 18px;gap:2%;padding:0 24px;text-align:left;width:100%}
+.row,.columns{display:grid;gap:2%;padding:0 24px;text-align:left;width:100%}
 .columns{background:#f9fbfc;color:var(--muted);font-size:13px;height:44px}
 .row{min-height:66px;border-top:1px solid #eaf0f1;position:relative;padding-block:11px}
 .row:hover,.event:hover{background:#f1f8f7}
@@ -69,15 +67,11 @@ h2{font-size:19px}
 .trail{height:26px;gap:3px}
 .trail i{min-width:0;flex:1;border-radius:3px;height:16px;background:#edf1f3;display:grid;place-content:center;font:700 11px system-ui;font-style:normal;color:white}
 .trail i.match{background:#9ecfc3}
-.trail i.mismatch,.trail i.failed,.trail i.lost{height:26px;background:#d45130}
+.trail i.mismatch,.trail i.failed,.trail i.interrupted{height:26px;background:#d45130}
 .trail i.unknown,.trail i.unlisted{background:#ffe2a1;color:#855400}
-.score{gap:8px;font-weight:600}
-.score em{font-size:12px;font-weight:500;font-style:normal}
 .chev{color:#80959e}
 .legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:15px 3px}
 .legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:11px;flex:none;height:14px!important}
-.legend .trail{height:16px}
 .end{margin-left:auto}
 .empty{text-align:center;padding:55px 16px;color:var(--muted)}
 option,select,input{background:white}
@@ -102,8 +96,8 @@ h3{font-size:15px;margin:24px 0 8px}
 #info .event{padding-inline:0}
 .link{font-size:14px;font-weight:600;color:var(--good);padding:11px 0}
 @media(max-width:980px){
- .bar{gap:3%}.brand span{display:none}.headline{padding:22px;gap:14px}#queue{padding-left:18px;min-width:213px}
- .row,.columns{padding-inline:15px;grid-template-columns:1.2fr 1fr 1.1fr .8fr .7fr 14px;gap:1.5%}
+ .bar{gap:3%}.brand span{display:none}.headline{padding:22px;gap:14px}#runStatus{padding-left:18px;min-width:213px}
+ .row,.columns{padding-inline:15px;gap:1.5%}
  .trail{gap:2px}.trail i{border-radius:2px}h1{font-size:24px}
 }
 @media(min-width:761px) and (max-height:860px){
@@ -116,51 +110,151 @@ h3{font-size:15px;margin:24px 0 8px}
  .bar{flex-wrap:wrap;padding-top:12px;gap:8px}.brand{font-size:17px;gap:6px}.brand img{width:30px;height:30px}.meta{font-size:11px;gap:5px}
  nav{order:3;width:100%;height:42px}.headline{flex-wrap:wrap;padding:18px;gap:12px}
  .symbol{width:38px;height:38px;border-radius:10px}.symbol svg{width:23px;height:23px}
- #summary p{font-size:13px}h1{font-size:21px}#queue{border:0;border-top:1px solid var(--line);padding:12px 0 0;width:100%}
+ #summary p{font-size:13px}h1{font-size:21px}#runStatus{border:0;border-top:1px solid var(--line);padding:12px 0 0;width:100%}
  main{padding-top:16px}.columns{display:none}.tools{margin:20px 0 10px}.filters button{padding:5px 8px}.filters span{margin-left:3px}
  .row{grid-template-columns:minmax(0,1fr) auto 14px;gap:9px 12px;padding:16px}
- .row:first-of-type{border:0}.row .plot{grid-row:3;grid-column:1/4}.row .time{grid-row:2;grid-column:1}
- .row .time:before{content:"指纹 · "}.row .score:before{content:"固定题";font-size:12px;color:var(--muted);font-weight:400}
+ .row:first-of-type{border:0}
  .row .chev{grid-row:1;grid-column:3}.row .outcome{text-align:right}.row .chip{justify-content:end}
- .row .score{grid-column:2;justify-content:end}.row .outcome{max-width:40vw}.row .trail{gap:4px}
+.row .outcome{max-width:40vw}
  .end{margin-left:0}.legend{gap:8px 12px}.legend .end{width:100%}.event{padding:14px}
+}
+#history .panel,#experiments .panel{padding:18px;margin-bottom:16px}
+#history #events{padding:0}
+#searchForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px}
+#searchForm>*{min-width:0;width:100%}
+.batchField{position:relative;display:flex;align-items:center;background:white;border:1px solid #cedadc;border-radius:8px;padding:8px 30px 8px 12px}
+.batchField:focus-within{outline:3px solid #008773;outline-offset:2px}
+.batchField:after{content:"";position:absolute;right:12px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);pointer-events:none}
+#batchText{min-width:0;overflow-wrap:anywhere}
+#experiment{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+@media(min-width:1100px){#searchForm{grid-template-columns:minmax(325px,1.9fr) repeat(4,minmax(0,1fr))}}
+@media(max-width:1099px){.batchField{grid-column:1/-1}}
+.action,.download{padding:8px 12px;border:1px solid #bacdca;border-radius:8px;color:var(--good);background:white;text-decoration:none;font-weight:550}
+.action:hover,.download:hover{background:#eff9f6}
+.primary{background:var(--good);color:white}.primary:hover{background:#065947}
+.action:disabled{opacity:.4;cursor:default}
+#chart svg{width:100%;height:auto;min-width:570px}
+#chart{overflow:auto;margin-top:12px}
+#series{display:flex;gap:12px;flex-wrap:wrap}
+#series b{margin-right:4px}
+#paging{margin:15px 0}
+#jump{width:84px}
+#experiments .flex{flex-wrap:wrap}
+.experiment{overflow-wrap:anywhere}
+#experiments .tools{margin-top:0}
+#history .empty{padding:24px}
+#history #events .event{font-size:14px}
+.event code{color:var(--muted)}
+label input{display:block;width:100%}
+#archiveList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
+@media(max-width:760px){#query{grid-column:1/-1}nav{gap:16px}nav button{gap:4px;font-size:13px}#history .panel{padding:12px}#searchForm{grid-template-columns:repeat(2,minmax(0,1fr))}#searchForm select,#searchForm input{font-size:13px;padding:8px 4px}}
+#runStatus{overflow-wrap:anywhere}
+#models .row,#models .columns{grid-template-columns:1.24fr .97fr 1.95fr .55fr .72fr 16px}
+#models .row{min-height:76px;padding-block:10px}
+#models .plot{overflow:hidden}
+.distribution{border-radius:5px;display:flex;height:9px;background:#eef2f4;margin:5px 0}
+.prob{background:#0b8576}.unk{background:#e4a249}.rest{background:#cbd6da;flex:1}
+.legend i{border-radius:3px;width:10px;height:10px!important;flex:none}
+#bankNote{max-width:100%}
+#coverage,#metrics>.panel{padding:18px 22px;min-width:0;overflow:auto}
+#coverage{margin:0}
+#metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#metrics h2,#coverage h2{font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 0 9px 7px;white-space:nowrap;text-align:right;border-bottom:1px solid #edf1f2}
+td:first-child,th:first-child{text-align:left;padding-left:0;white-space:normal;overflow-wrap:anywhere}
+td{font-weight:550}th{color:var(--muted);font-weight:400;font-size:12px}
+tr:last-child td{border:0}
+#coverage .flex,#metrics .flex{flex-wrap:wrap}
+@media(max-width:980px){#metrics{grid-template-columns:1fr}}
+@media(max-width:760px){
+#models .row{grid-template-columns:minmax(0,1fr) auto 14px;padding:13px}
+#models .row .plot{grid-row:2;grid-column:1/4}
+#models .row .time{grid-row:3;grid-column:2/4;text-align:right}
+#models .row .rate{grid-row:3;grid-column:1;text-align:left}
+#models .row .rate:before{content:"覆盖率 "}
+#coverage,#metrics>.panel{padding:13px}
+table{font-size:12px}th{font-size:11px}td,th{padding-left:4px}
+#coverage thead{display:none}#coverage tr{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-top:1px solid var(--line);padding:10px 0}
+#coverage td{border:0;text-align:left;padding:0;white-space:normal}
+#coverage td:before{content:attr(data-cap);color:var(--muted);margin-right:5px}
+#bank button{padding:6px 7px}
+}
+@media(min-width:981px){
+#models:has(button:nth-of-type(6)) .row{min-height:56px;padding-block:6px}
+#models:has(button:nth-of-type(6)) .plot{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+#models:has(button:nth-of-type(6)) .plot .distribution{grid-row:2;grid-column:1/3}
+#models:has(button:nth-of-type(6)) .plot small{grid-column:2;grid-row:1}
 }
 </style>
 <body>
 <header><div class="bar">
  <div class="brand"><img src="/icon.svg" width="36" height="36" alt=""><b>ModelTrace<span> Monitor</span></b></div>
- <nav><button id="overviewTab" aria-pressed="true">监测概览</button><button id="historyTab" aria-pressed="false">任务记录</button></nav>
+ <nav><button id="overviewTab" aria-pressed="true">监测概览</button><button id="historyTab" aria-pressed="false">历史查询</button><button id="experimentTab" aria-pressed="false">监测批次</button></nav>
  <div class="meta"><span id="demo" hidden>模拟数据</span><i class="dot"></i><span id="clock">连接中</span></div>
 </div></header>
 <main>
- <div id="offline" role="alert" hidden>已断开连接，当前显示上次获取的数据。正在尝试重新连接。</div>
+ <div id="offline" role="alert" hidden>已断开连接，当前显示上次获取的数据。监测结束后请打开本地报告，或用 serve 重开面板。</div>
  <div id="overview">
+  <div class="notice" id="contextAlert" role="alert" hidden>
+   <strong>答题上下文需复核</strong> · <span id="alertCount"></span> 份答题日志出现 Monitor 工具。请检查答题环境中的插件和 MCP 配置。
+   <button class="action" id="alertLogs">查看相关日志</button>
+  </div>
   <section class="panel headline">
    <div class="symbol" id="symbol"></div><div id="summary" aria-live="polite"><h1>正在读取监测结果</h1></div>
-   <div id="queue"></div>
+   <div id="runStatus"></div>
   </section>
-  <div class="tools"><h2>模型监测</h2><div class="filters" id="filters" aria-label="筛选监测状态"></div></div>
+  <div class="tools"><h2>指纹归因</h2>
+   <div class="filters" id="bank" aria-label="指纹参考库"><button data-bank="" aria-pressed="true">原始记录</button><button data-bank="current" aria-pressed="false">新版 · 23 款</button><button data-bank="previous" aria-pressed="false">旧版 · 22 款</button></div>
+   <div class="filters" id="filters" aria-label="筛选监测状态"></div></div>
   <div class="panel" id="models"></div>
-  <div class="legend">
-   <span class="trail"><i class="match"></i>匹配</span>
-   <span class="trail"><i class="mismatch">!</i>不匹配</span>
-   <span class="trail"><i class="unknown">?</i>无法确认</span>
-   <span class="trail"><i class="failed">×</i>检测失败</span>
-   <span class="trail"><i></i>无记录</span>
-   <span class="end">每格一次指纹检测，最右为最新。点击模型查看详情。</span>
-  </div>
+  <div class="legend"><span><i class="prob"></i>首选候选</span><span><i class="unk"></i>未知来源</span><span><i class="rest"></i>其他候选</span><span id="bankNote" class="end"></span></div>
+  <div id="metrics"><div class="panel" id="coverage"></div><div class="panel" id="usage"></div></div>
+  <p class="muted">指纹来自独立采样。归因结果仅反映采样时刻的行为，不能单独确认服务端路由或账号状态。</p>
  </div>
  <div id="history" hidden>
-  <div class="tools"><h2>任务记录</h2><div class="flex">
+  <div class="tools"><h2>历史查询</h2><div class="flex"><a class="download" id="csv">导出 CSV</a><a class="download" id="json">导出 JSON</a></div></div>
+  <form id="searchForm" class="panel">
+   <label class="batchField"><span id="batchText" aria-hidden="true">全部实验</span><select id="experiment" aria-label="实验批次"></select></label>
    <select id="target" aria-label="模型"></select>
-   <select id="filter" aria-label="任务类型"><option value="">全部类型</option><option value="fingerprint">指纹</option><option value="capability">固定题</option><option value="rollout">托管任务</option><option value="external">外部任务</option></select>
-   <select id="status" aria-label="任务状态"><option value="">全部状态</option><option value="running">执行中</option><option value="queued">等待</option><option value="failed">失败</option><option value="lost">失联</option><option value="done">完成</option></select>
-  </div></div>
+   <select id="filter" aria-label="任务类型"><option value="">全部类型</option><option value="fingerprint">指纹</option><option value="observed">只读采集</option><option value="context_alert">上下文告警</option></select>
+   <select id="status" aria-label="任务状态"><option value="">全部状态</option><option value="running">执行中</option><option value="partial">部分缺测</option><option value="failed">失败</option><option value="interrupted">中断</option><option value="done">完成</option><option value="cancelled">已取消</option></select>
+   <select id="worker" aria-label="节点"></select>
+   <label>开始时间<input id="since" type="datetime-local"></label>
+   <label>结束时间（不含）<input id="until" type="datetime-local"></label>
+   <input id="query" aria-label="任务 ID" placeholder="搜索任务 ID">
+   <button type="submit" class="action primary">刷新查询</button>
+   <button type="button" class="action" id="clear">重置筛选</button>
+  </form>
+  <div class="panel">
+   <div class="flex"><b>跨模型趋势</b><select id="metric" aria-label="趋势指标">
+   <option value="probability">首选候选概率</option><option value="unknown">未知来源概率</option><option value="mismatch">已归因样本不匹配率</option>
+   <option value="duration">日志时间跨度（秒）</option><option value="tools">工具事件数</option><option value="input">输入 token</option><option value="output">输出 token</option></select></div>
+   <div id="chart"></div><div id="series"></div><small id="chartNote"></small>
+  </div>
+  <details class="panel" id="overhead"><summary>监测开销 · 当前筛选范围</summary>
+    <div id="costs"></div>
+    <p>只汇总本次筛选中已结束的独立检测。采样尝试数与服务端请求数可能不同。用量按日志中的已知值相加，缺失值显示为 —。</p>
+  </details>
+  <small>日志优先按首条时间戳查询，缺失时使用导入时间。时间按浏览器时区显示。导出包含全部匹配记录。</small>
+  <div id="paging" class="flex"><b id="total" aria-live="polite"></b><div class="flex"><button id="prev" class="action">上一页</button><input id="jump" aria-label="页码" min="1" type="number" value="1"><span id="pages"></span><button id="next" class="action">下一页</button><button id="last" class="action">末页</button></div></div>
   <div class="panel" id="events"></div>
+ </div>
+ <div id="experiments" hidden>
+  <div class="tools"><h2>监测批次</h2><button class="action" id="reloadCatalog">刷新</button></div>
+  <p>每次启动监测会生成一个独立批次。进程退出只表示跟踪结束，实验成绩请查看 Harbor。</p><br>
+  <div id="archiveList"></div>
  </div>
 </main>
 <dialog id="drawer" aria-label="模型详情"><div class="top flex"><b>模型详情</b><button aria-label="关闭详情" id="close">✕</button></div><div id="info"></div></dialog>
 <script>
+const accessKey='monitor-session'
+if(location.hash.length>1){
+ sessionStorage.setItem(accessKey,location.hash.slice(1))
+ history.replaceState(null,'',location.pathname)
+}
+const auth=()=>({Authorization:'Bearer '+(sessionStorage.getItem(accessKey)||'')})
+let bank='',experiment='',refreshId=0
 const el=id=>document.getElementById(id)
 const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths={
@@ -172,8 +266,9 @@ const paths={
  list:'M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01'
 }
 function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'}
-const names={match:'匹配',mismatch:'不匹配',unknown:'无法归因',unlisted:'指纹库未收录',failed:'检测失败',lost:'失联',queued:'等待',running:'执行中',done:'完成',empty:'等待采样'}
-const kinds={fingerprint:'指纹',capability:'固定题',rollout:'托管任务',external:'外部任务'}
+const names={partial:'部分缺测',cancelled:'已取消',match:'匹配',mismatch:'不匹配',unknown:'无法归因',unlisted:'指纹库未收录',failed:'检测失败',interrupted:'中断',running:'执行中',done:'完成',empty:'等待采样'}
+const kinds={fingerprint:'指纹',observed:'只读采集'}
+const stages={confirming:'等待退出结果',cancelled:'已取消',unconfirmed:'进程状态待核实',initial:'首轮检测',periodic:'定时检测',watching:'等待下次检测',final:'结束检测',complete:'监测完成',partial:'部分缺测',interrupted:'监测中断',postrun:'结束后导入'}
 const groupKey=j=>j.model+' / '+j.effort
 const date=t=>new Date(t*1000).toLocaleString('zh-CN',{hour12:false})
 const pct=v=>v==null?'—':(100*v).toFixed(1)+'%'
@@ -185,148 +280,191 @@ const ago=t=>{
 let data,groups=[],mode='all',selected='',cached=''
 const verdict=j=>j?.result?.verdict||j?.status||'empty'
 function classify(t){
- const f=t.fp[0], q=t.quiz[0], v=verdict(f)
- const score=q?.result.score, prev=t.quiz.find((j,i)=>i>0&&j.result.score!=null)?.result.score
- const delta=score!=null&&prev!=null?score-prev:0
+ const f=t.fp[0], v=verdict(f)
  const issues=[],pending=[]
  let streak=0
- for(const j of t.fp){if(verdict(j)!=='mismatch')break;streak++}
+ for(const j of t.fp){if(j.result.bank_sha256!==f.result.bank_sha256||verdict(j)!=='mismatch')break;streak++}
  if(streak)issues.push((streak>1?'连续 '+streak+' 次':'')+'指纹不匹配')
- if(delta<0)issues.push('固定题从 '+prev+'/3 降至 '+score+'/3')
- else if(score!=null&&score<3)issues.push('固定题答对 '+score+'/3')
- if(t.lastRun?.status==='lost'||t.lastRun?.status==='failed')issues.push('最近一次任务'+(t.lastRun.status==='lost'?'失联':'失败'))
- if(t.lastRun?.result.observed_model&&t.lastRun.result.observed_model!==t.model)issues.push('日志中的模型名不同')
- if(t.lastRun?.result.observed_effort&&t.lastRun.result.observed_effort!==t.effort)issues.push('日志中的推理强度不同')
- if(['failed','lost'].includes(v))issues.push('指纹'+names[v])
- if(q&&q.status!=='done')issues.push('固定题'+names[q.status])
+ if(['failed','interrupted'].includes(v))issues.push('指纹'+names[v])
+ if(v==='cancelled')pending.push('指纹缺测')
  if(f&&f.status==='done'&&!f.result.verdict)pending.push('指纹结果不完整')
- if(q&&q.status==='done'&&score==null)pending.push('固定题结果不完整')
- if(!f||!q)pending.push('等待'+(!f&&!q?'首轮检测':!f?'指纹检测':'固定题结果'))
+ if(!f&&!data.run?.closed)pending.push('等待首轮检测')
+ if(!f&&data.run?.closed)pending.push('没有指纹记录')
  if(['unknown','unlisted'].includes(v))pending.push(names[v])
- if(f&&Date.now()/1000-f.end>7200)pending.push('指纹超过 2 小时未更新')
- if(q&&Date.now()/1000-q.end>21600)pending.push('固定题超过 6 小时未更新')
+ if(!data.run?.closed&&f?.end&&Date.now()/1000-f.end>7200)pending.push('指纹超过 2 小时未更新')
+ const c=data.run?.coverage?.[t.model]
+ if(c&&Object.values(c).some(x=>x.missed))pending.push('定时检测有漏测')
+ if(c&&Object.values(c).some(x=>x.baseline==='missing'))pending.push('首轮数据缺失')
  const state=issues.length?'review':pending.length?'pending':'ok'
- return {...t,f,q,v,score,delta,issues,pending,state,rank:streak?0:issues.length?1:pending.length?2:3}
+ return {...t,f,v,issues,pending,state,rank:streak?0:issues.length?1:pending.length?2:3}
 }
 function summarize({targets,jobs}){
- const map=new Map()
- for(const t of targets){
-  const key=groupKey(t)
-  if(!map.has(key))map.set(key,{...t,key,fp:[],quiz:[],runs:[],projects:[]})
-  map.get(key).projects.push(t.project)
- }
+ const map=new Map(targets.map(t=>[groupKey(t),{...t,key:groupKey(t),fp:[]}]))
  for(const j of jobs){
   const t=map.get(groupKey(j))
-  if(!t)continue
-  if(j.kind==='fingerprint'){if(j.end&&t.fp.length<24)t.fp.push(j)}
-  else if(j.kind==='capability'){if(j.end&&t.quiz.length<5)t.quiz.push(j)}
-  else if(t.projects.includes(j.project)){
-   if(j.end&&!t.lastRun)t.lastRun=j
-   if(!j.end)t.runs.push(j)
-  }
+  if(!t||j.end==null)continue
+  if(j.kind==='fingerprint'&&t.fp.length<24)t.fp.push(j)
  }
  return [...map.values()].map(classify).sort((a,b)=>a.rank-b.rank||a.key.localeCompare(b.key))
 }
 function overview(){
- const {settings:s,jobs}=data
- const active=jobs.filter(j=>j.status==='running').length, queued=jobs.filter(j=>j.status==='queued').length
+ const {run,jobs}=data
+ metrics()
+ const current=jobs.find(j=>j.status==='running')
  const review=groups.filter(t=>t.state==='review'),pending=groups.filter(t=>t.state==='pending')
  const top=review[0]||pending[0]
  const subject=top?esc(top.model)+(groups.some(g=>g.model===top.model&&g!==top)?' / '+esc(top.effort):''):''
  const title=review.length===1?subject+' 需要复核':review.length?review.length+' 个模型配置需要复核':pending.length?pending.length+' 个模型配置待确认':groups.length?'当前监测未发现异常':'尚未登记模型'
- const running=top?.runs.filter(j=>j.status==='running').length
- const text=top?(review.length===1?'':subject+' ')+(review.length?top.issues:top.pending).join('，')+'。'+(running?'该配置有 '+running+' 项任务正在运行。':''):groups.length?'已监测的 '+groups.length+' 个模型配置均指纹匹配，固定题全部答对。':'通过插件登记模型后，这里会显示指纹和固定题结果。'
- el('symbol').className='symbol '+(s.paused||review.length?'warn':pending.length||!groups.length?'pending':'')
- el('symbol').innerHTML=icon(s.paused||review.length?'alert':pending.length||!groups.length?'clock':'check')
- el('summary').innerHTML='<h1>'+(s.paused?'调度已暂停':title)+'</h1><p>'+(s.paused?'新任务将继续排队。'+(groups.length?title+'。':''):text)+'</p>'
- el('queue').innerHTML='<div class="flex"><b class="'+(s.paused?'bad':'')+'">'+(s.paused?'已暂停':'并发占用')+'</b><b>'+active+' / '+s.capacity+'</b></div><div class="meter"><i style="width:'+Math.min(100,100*active/s.capacity)+'%"></i></div><div class="flex"><small>排队 '+queued+' 项</small><small>单模型上限 '+s.per_model+'</small></div>'
+ const alerts=run?.context_alerts||0
+ el('contextAlert').hidden=!alerts
+ el('alertCount').textContent=alerts
+ const warning=['interrupted','partial','cancelled','unconfirmed'].includes(run?.stage)
+ const text=top?(review.length===1?'':subject+' ')+(review.length?top.issues:top.pending).join('，')+'。':groups.length?'已采样 '+groups.length+' 个模型。检测仅反映采样时刻的表现。':'请先启动 Harbor，再运行 Monitor。'
+ el('symbol').className='symbol '+(alerts||warning||review.length?'warn':pending.length||!groups.length?'pending':'')
+ el('symbol').innerHTML=icon(alerts||warning||review.length?'alert':pending.length||!groups.length?'clock':'check')
+ el('summary').innerHTML='<h1>'+(warning?stages[run.stage]:alerts&&!top?'指纹无异常，答题上下文需复核':title)+'</h1><p>'+text+'</p>'
+ if(run?.imports){
+    const x=run.imports
+    el('summary').insertAdjacentHTML('beforeend','<p>日志 '+x.found+' 份 · 完整 '+x.imported+' · 损坏 '+x.damaged+' · 读取失败 '+x.unreadable+' · 无关 '+x.unrelated+'</p>')
+ }else if(run?.note?.includes('log_import_failed'))el('summary').insertAdjacentHTML('beforeend','<p>日志导入失败</p>')
+ el('runStatus').innerHTML=run?(experiment?'<button class="link" onclick="selectRun()">返回最新批次</button>':'')+'<div class="flex"><b>Harbor · '+esc(run.pid)+'</b><b>'+esc(stages[run.stage])+'</b></div><small>'+(current?esc(current.model)+' · '+kinds[current.kind]:date(run.created)+' 开始')+'</small>':''
  const counts=[['all','全部',groups.length],['review','需复核',review.length],['pending','待确认',pending.length]]
  el('filters').innerHTML=counts.map(([k,label,n])=>'<button data-mode="'+k+'" aria-pressed="'+(mode===k)+'">'+label+'<span>'+n+'</span></button>').join('')
  const rows=groups.filter(t=>mode==='all'||t.state===mode)
- el('models').innerHTML=rows.length?'<div class="columns"><span>模型 / 推理强度</span><span>最新指纹</span><span>最近 24 次指纹</span><span>固定题</span><span>指纹更新</span></div>'+rows.map(row).join(''):'<div class="empty">'+(!groups.length?'等待首个模型登记':mode==='review'?'暂无需要复核的配置':'暂无待确认的配置')+'</div>'
+ el('models').innerHTML=rows.length?'<div class="columns"><span>模型 / 推理强度</span><span>最新指纹</span><span>首选候选及其概率</span><span>覆盖率</span><span>采样用时</span></div>'+rows.map(row).join(''):'<div class="empty">'+(!groups.length?'等待首个模型登记':mode==='review'?'暂无需要复核的配置':'暂无待确认的配置')+'</div>'
+}
+function table(head,body){
+ return '<table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+body.map(cells=>'<tr>'+cells.map((v,i)=>'<td data-cap="'+(i?head[i]:'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+const number=v=>v==null?'—':Number(v).toLocaleString('en-US')
+const percentage=v=>v==null?'—':(100*v).toFixed(2)+'%'
+const label=t=>esc(t.model)
+function metrics(){
+ const run=data.run
+ el('bankNote').textContent=bank?'仅复算最近一次指纹。历史趋势与检测开销保持原值。':'点击模型查看最近 24 次指纹。'
+ const stats=run?.coverage
+ const count={planned:0,completed:0,pending:0,missed:0}
+ const coverageRows=groups.map(t=>{
+    const c=stats?.[t.model]||{}
+    const bucket=Object.values(c)
+    for(const result of bucket)for(const k in count)count[k]+=result[k]
+    const format=x=>x?.planned?x.completed+' / '+x.planned+(x.pending?'（进行中）':''):x?'未到期':'—'
+    const missed=bucket.reduce((n,x)=>n+x.missed,0)
+    const base=bucket.filter(x=>x.baseline==='missing')
+    return [label(t),!bucket.length?'—':base.length?'<span class="bad">'+Object.entries(c).filter(([,x])=>x.baseline==='missing').map(([k])=>kinds[k]).join('、')+'缺失</span>':bucket.some(x=>x.baseline==='pending')?'等待中':'完整',format(c.fingerprint),bucket.length?'<span class="'+(missed?'bad':'ok')+'">'+missed+'</span>':'—']
+ })
+ const settled=count.completed+count.missed
+ const rate=settled?percentage(count.completed/settled):count.pending?'检测中':stats?'未到期':'暂无记录'
+ el('coverage').hidden=!groups.length
+ el('coverage').innerHTML='<div class="flex"><h2>定时覆盖率　'+rate+'</h2><b class="'+(count.missed?'bad':'muted')+'">漏测 '+(stats?count.missed:'—')+' 次</b></div>'+table(['模型','首轮','指纹','漏测'],coverageRows)+'<p class="muted">已完成 '+count.completed+' / 到期 '+count.planned+'，进行中 '+count.pending+'。覆盖率按已结束的定时轮次计算。首轮、末轮分开记录。'+(run?.note?.includes('short_run_no_final_fingerprint')?' 短任务已跳过末轮指纹。':'')+'</p>'
+ el('metrics').hidden=!groups.length
+ let total=0,calls=0,known=false
+ const rows=groups.map(t=>{
+   const c=t.cost||{}
+   const sum=c.input!=null&&c.output!=null?c.input+c.output:null
+   if(sum!=null){known=true;total+=sum}
+   calls+=c.calls||0
+   return [label(t),number(c.input),number(c.output),number(sum)]
+ })
+ el('usage').innerHTML='<div class="flex"><h2>采样开销</h2><b class="ok">'+(known?number(total):'—')+' tokens</b></div>'+table(['模型','输入','输出','合计'],rows)+'<p class="muted">本批次已结束的检测共尝试采样 '+calls+' 次。仅汇总已知用量，包含缓存输入和推理输出。</p>'
 }
 function trail(t){
  const cells=[...t.fp].reverse().map(j=>{
-  const v=verdict(j), mark=({mismatch:'!',failed:'×',lost:'×',unknown:'?',unlisted:'?'})[v]||''
-  return '<i class="'+esc(v)+'" title="'+esc(date(j.end)+' · '+names[v]+' · '+(j.result.top||j.result.error||'')+' '+pct(j.result.probability))+'">'+mark+'</i>'
+  const v=verdict(j), mark=({cancelled:'–',mismatch:'!',failed:'×',interrupted:'×',unknown:'?',unlisted:'?'})[v]||''
+  return '<i class="'+esc(v)+'" title="'+esc(date(j.end??j.due)+' · '+names[v]+' · '+(j.result.top||j.result.error||'')+' '+pct(j.result.probability))+'">'+mark+'</i>'
  })
  return '<span class="trail" role="img" aria-label="'+esc(t.fp.slice().reverse().map(j=>names[verdict(j)]).join('，')||'无记录')+'">'+'<i></i>'.repeat(24-cells.length)+cells.join('')+'</span>'
 }
 function row(t){
- const {v,score,delta}=t,good=v==='match', bad=['mismatch','failed','lost'].includes(v)
- const tag='<span class="chip '+(good?'ok':bad?'bad':'maybe')+'">'+icon(good?'check':bad?'alert':'clock')+names[v]+'</span>'
- const reason=t.issues.find(x=>!x.includes('指纹')&&!x.includes('固定题'))||t.pending.find(x=>x.includes('未更新'))
+ const {v}=t,good=v==='match', bad=['mismatch','failed','interrupted'].includes(v)
+ const tag='<span class="chip '+(good?'ok':bad?'bad':'maybe')+'">'+icon(good?'check':bad?'alert':'clock')+(v==='cancelled'?'缺测':names[v])+'</span>'
+ const reason=t.pending.find(x=>x.includes('未更新'))
  const extra=v==='mismatch'?'归因于 '+esc(t.f.result.accepted||t.f.result.top):''
- const points=score!=null?score+' / 3':t.q&&t.q.status!=='done'?'失败':'—'
- return '<button class="row '+(t.state==='review'?'review':'')+'" data-key="'+esc(t.key)+'"><span><strong>'+esc(t.model)+'</strong><small>'+esc(t.effort)+(reason?' · <span class="reason">'+reason+'</span>':'')+'</small></span><span class="outcome">'+tag+(extra?'<small class="bad">'+extra+'</small>':'')+'</span><span class="plot">'+trail(t)+'</span><span class="score '+(score<3||t.q&&score==null?'bad':'')+'">'+points+(delta?'<em class="'+(delta<0?'bad':'ok')+'">'+(delta<0?'↓':'↑')+Math.abs(delta)+'</em>':'')+'</span><span class="time muted">'+ago(t.f?.end)+'</span><span class="chev">'+icon('arrow')+'</span></button>'
+ const r=t.f?.result||{}
+ const dist=r.probability==null?(r.replay_unavailable?'没有可复算的完整回答':'—'):'<span class="flex"><span>'+esc(r.top)+'</span><b>'+percentage(r.probability)+'</b></span><span class="distribution"><i class="prob" style="width:'+100*r.probability+'%"></i><i class="unk" style="width:'+100*r.unknown+'%"></i><i class="rest"></i></span><small>未知来源 '+percentage(r.unknown)+'</small>'
+ const stat=data.run?.coverage?.[t.model]?.fingerprint
+ const settled=stat?stat.completed+stat.missed:0
+ const rate=settled?percentage(stat.completed/settled):stat?.pending?'进行中':stat?'未到期':'—'
+ return '<button class="row '+(t.state==='review'?'review':'')+'" data-key="'+esc(t.key)+'"><span><strong>'+esc(t.model)+'</strong><small>'+esc(t.effort)+' · '+ago(t.f?.end)+(reason?' · <span class="reason">'+reason+'</span>':'')+'</small></span><span class="outcome">'+tag+(extra?'<small class="bad">'+extra+'</small>':'')+'</span><span class="plot">'+dist+'</span><span class="rate">'+rate+'<small>'+(stat?'漏测 '+stat.missed+' 次':'缺少计划')+'</small></span><span class="time muted">'+(t.cost?.seconds!=null?Math.round(t.cost.seconds)+' s<small>'+number(t.cost.calls)+' 次尝试</small>':'—')+'</span><span class="chev">'+icon('arrow')+'</span></button>'
 }
 function detail(j){
  const r=j.result,u=r.usage||{}
+ if(r.replay_unavailable)return '缺少完整采样，无法复算'
  if(r.error)return esc(r.error)
  if(r.verdict)return names[r.verdict]+' · 首选候选 '+esc(r.top)+' '+pct(r.probability)+' · 未知概率 '+pct(r.unknown)
- if(r.hits)return r.score+'/3 · '+r.hits.map((h,i)=>['算术','代码','排序'][i]+(h?' ✓':' ×')).join('　')
- if(r.tools!=null)return esc(r.observed_model)+' / '+esc(r.observed_effort)+' · 工具 '+esc(r.tools)+' · 输入 '+esc(u.input_tokens)+' / 输出 '+esc(u.output_tokens)+' · 错误 '+esc(r.errors)
+ if(r.tools!=null)return (r.monitor_tool_visible?'<b class="bad">检出 Monitor 工具 · 答题上下文需复核</b>　':'')+esc(r.observed_model||'未知模型')+' / '+esc(r.observed_effort||'未知推理强度')+' · 工具 '+esc(r.tools)+' · 输入 '+esc(u.input_tokens)+' / 输出 '+esc(u.output_tokens)+' · 错误 '+esc(r.errors)
  return '—'
 }
 function eventRow(j){
- const stamp=j.end||j.start||j.due
- return '<div class="event"><div class="flex"><b>'+esc(groupKey(j))+' · '+kinds[j.kind]+'</b><small>'+date(stamp)+'</small></div><p>'+names[j.status]+' · '+esc(j.project||'共享')+(j.start?' · '+Math.round((j.end||Date.now()/1000)-j.start)+' 秒':'')+'　'+detail(j)+'</p><code>'+esc(j.id)+'</code></div>'
-}
-function historyView(){
- const target=el('target'),current=target.value
- const keys=[...new Set([...groups.map(t=>t.key),...data.jobs.map(groupKey)])].sort()
- target.innerHTML='<option value="">全部模型</option>'+keys.map(k=>'<option>'+esc(k)+'</option>').join('')
- if(keys.includes(current))target.value=current
- const rows=data.jobs.filter(j=>(!target.value||groupKey(j)===target.value)&&(!el('filter').value||el('filter').value===j.kind)&&(!el('status').value||el('status').value===j.status)).slice(0,150)
- el('events').innerHTML=rows.map(eventRow).join('')||'<div class="empty">没有符合条件的任务记录</div>'
+ const stamp=j.start??j.due
+ const duration=j.kind==='observed'?j.result.rollout_duration_s:j.end!=null?j.end-j.start:null
+ return '<div class="event"><div class="flex"><b>'+esc(groupKey(j))+' · '+kinds[j.kind]+'</b><small>'+date(stamp)+'</small></div><p>'+names[j.status]+' · '+esc(stages[j.phase])+' · '+esc(j.project)+(duration!=null?' · '+Number(duration).toFixed(2)+' 秒':'')+'　'+detail(j)+(j.result.timing?' · '+esc(({during:'运行中',after_exit:'结束后',crossed_exit:'跨越退出',late:'超时'})[j.result.timing]):'')+(j.result.bank_sha256?' · 参考库 '+esc(j.result.bank_sha256.slice(0,8)):'')+'</p><code>'+esc(j.id)+(j.result.task_id?' · '+esc(j.result.task_id):'')+'</code></div>'
 }
 function drawer(){
  const t=groups.find(g=>g.key===selected)
  if(!t){el('drawer').close();return}
+ const r=t.f?.result||{}
+ const extra=r.thresholds?'<p>第二候选 '+esc(r.runner_up)+' · '+percentage(r.runner_up_probability)+'<br>首选至少 '+percentage(r.thresholds.tau_abs)+'，且至少为第二候选的 '+Number(r.thresholds.dom_rival)+' 倍、未知来源的 '+Number(r.thresholds.dom_u)+' 倍。<br>参考库 '+esc(r.bank_sha256?.slice(0,12))+(r.replayed?' · 离线复算':'')+'</p>':''
  const issues=[...t.issues,...t.pending]
  const note=issues.length?'<p class="'+(t.issues.length?'bad':'maybe')+'">'+issues.join('，')+'。</p>':''
- const tests=t.quiz.slice().reverse().map(j=>'<span title="'+date(j.end)+'">'+(j.result.score!=null?j.result.score+'/3':names[j.status])+'</span>').join(' → ')
- el('info').innerHTML='<h2>'+esc(t.model)+'</h2><p>'+esc(t.effort)+' · '+esc(t.projects.join('、'))+'</p>'+note+
- '<h3>最近一次指纹</h3><p>'+(t.f?date(t.f.end)+'<br>'+detail(t.f):'等待采样')+'</p>'+trail(t)+'<small>左旧右新。归因概率由 ModelTrace 估计，无法直接证明服务端更换了模型。</small>'+
- '<h3>固定题 · 最近五次</h3><p>'+(tests||'等待采样')+'</p>'+(t.q?'<p>'+date(t.q.end)+'<br>'+detail(t.q)+'</p>':'')+
- '<h3>托管与外部任务</h3><p>执行中 '+t.runs.filter(j=>j.status==='running').length+' · 排队 '+t.runs.filter(j=>j.status==='queued').length+'</p>'+(t.lastRun?eventRow(t.lastRun):'')+
- '<button class="link" id="more">查看该模型的任务记录 →</button>'
-}
-function tab(history){
- el('overview').hidden=history;el('history').hidden=!history
- el('overviewTab').setAttribute('aria-pressed',!history);el('historyTab').setAttribute('aria-pressed',history)
- if(data)history?historyView():overview()
+ el('info').innerHTML='<h2>'+esc(t.model)+'</h2><p>'+esc(t.effort)+' · '+esc(t.project)+'</p>'+note+
+ '<h3>最近一次指纹</h3><p>'+(t.f?date(t.f.end)+'<br>'+detail(t.f):'等待采样')+'</p>'+extra+trail(t)+'<small>左旧右新。归因概率由 ModelTrace 估计，无法直接证明服务端更换了模型。</small>'+
+ '<p>缓存输入 '+number(t.cost?.cached)+' · 推理输出 '+number(t.cost?.reasoning)+'</p>'+
+ '<div class="flex"><button class="link" data-history="fingerprint">全部指纹</button><button class="link" id="more" data-history="">全部记录 →</button></div>'
 }
 function render(next){
  const focus=document.activeElement
  const selector=focus.dataset.key?'[data-key="'+CSS.escape(focus.dataset.key)+'"]':focus.dataset.mode?'[data-mode="'+focus.dataset.mode+'"]':focus.id==='more'?'#more':''
  data=next;groups=summarize(data)
  el('demo').hidden=!data.demo
- if(el('overview').hidden)historyView();else overview()
+ if(!el('overview').hidden)overview()
  if(el('drawer').open)drawer()
  if(selector)document.querySelector(selector)?.focus({preventScroll:true})
 }
 el('overviewTab').insertAdjacentHTML('afterbegin',icon('grid'))
 el('historyTab').insertAdjacentHTML('afterbegin',icon('list'))
-el('overviewTab').onclick=()=>tab(false)
-el('historyTab').onclick=()=>tab(true)
+el('alertLogs').onclick=()=>switchView('history',{experiment:data.run.id,kind:'context_alert'})
+el('overviewTab').onclick=()=>switchView('overview')
+el('historyTab').onclick=()=>switchView('history')
 el('filters').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.mode;render(data)}}
 el('models').onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.key;drawer();el('drawer').showModal();el('drawer').scrollTop=0}}
 el('close').onclick=()=>el('drawer').close()
 el('drawer').onclick=e=>{if(e.target===el('drawer')&&e.clientX<el('drawer').getBoundingClientRect().left)el('drawer').close()}
-el('info').onclick=e=>{if(e.target.id==='more'){el('drawer').close();el('filter').value=el('status').value='';tab(true);el('target').value=selected;historyView();window.scrollTo(0,0)}}
-for(const id of ['filter','target','status'])el(id).onchange=historyView
+let timer
+function selectRun(value=''){
+ experiment=value;mode='all';bank='';cached=''
+ el('drawer').close()
+ el('history').hidden=el('experiments').hidden=true
+ el('overview').hidden=false
+ for(const id of ['overviewTab','historyTab','experimentTab'])el(id).setAttribute('aria-pressed',id==='overviewTab')
+ window.scrollTo(0,0);refresh()
+}
+el('bank').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ bank=b.dataset.bank;cached='';refresh()
+}
 async function refresh(){
+ clearTimeout(timer)
+ const ticket=++refreshId
  try{
-  const res=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  const params=new URLSearchParams()
+  if(experiment)params.set('experiment',experiment)
+  if(bank)params.set('bank',bank)
+  const res=await fetch('/state'+(params.size?'?'+params:''),{headers:auth(),cache:'no-store',signal:AbortSignal.timeout(12000)})
+  if(res.status===401)throw Error('auth')
   if(!res.ok)throw Error()
   const raw=await res.text(), signature=raw+Math.floor(Date.now()/60000)
-  if(signature!==cached||el('history').hidden===false){render(JSON.parse(raw));cached=signature}
+  if(ticket!==refreshId)return
+  if(signature!==cached){render(JSON.parse(raw));cached=signature}
+  for(const b of el('bank').children)b.setAttribute('aria-pressed',b.dataset.bank===bank)
   el('clock').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})
   el('offline').hidden=true;document.querySelector('.dot').style.background=''
- }catch{
+ }catch(error){
+  if(ticket!==refreshId)return
+  el('offline').textContent=error.message==='auth'?'需要本次的访问链接，请在监测终端运行 modeltrace open。':'连接中断，保留上次读取的结果。可通过 serve 重新打开历史记录。'
   el('offline').hidden=false;el('clock').textContent='连接中断';document.querySelector('.dot').style.background='#d45130'
- }finally{setTimeout(refresh,5000)}
+ }finally{if(ticket===refreshId)timer=setTimeout(refresh,5000)}
 }
 refresh()
-</script></body></html>
+</script><script src="/history.js"></script></body></html>
