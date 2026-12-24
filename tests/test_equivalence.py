@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -187,6 +188,8 @@ def offline_env(root, windows=os.name == "nt"):
         CODEX_HOME=str(root / "state"),
         TMPDIR=str(root / "tmp"),
         PATH=os.environ["PATH"],
+        # Keep background plugin discovery from cloning remote Git repositories.
+        GIT_ALLOW_PROTOCOL="file",
         LANG="en_US.UTF-8",
     )
     if windows:
@@ -236,6 +239,23 @@ async def check_fixture(root):
             raise RuntimeError("Unexpected fixture tool list")
 
 
+def unlink_readonly(func, path, error):
+    """Retry only Windows read-only files in the disposable replay directory."""
+    if (
+        os.name != "nt"
+        or func is not os.unlink
+        or getattr(error, "winerror", None) != 5
+    ):
+        raise error
+    info = os.lstat(path)
+    if not stat.S_ISREG(info.st_mode) or not (
+        info.st_file_attributes & stat.FILE_ATTRIBUTE_READONLY
+    ):
+        raise error
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
 def fixture(root, server):
     # A parent plugin manifest can namespace every skill, even with fresh CODEX_HOME.
     if any((p / ".codex-plugin/plugin.json").is_file() for p in (root, *root.parents)):
@@ -243,7 +263,12 @@ def fixture(root, server):
     for folder in ("home", "state", "work", "tmp"):
         path = root / folder
         if path.exists():
-            shutil.rmtree(path)
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(path, onexc=unlink_readonly)
+            else:
+                shutil.rmtree(
+                    path, onerror=lambda f, p, exc: unlink_readonly(f, p, exc[1])
+                )
         path.mkdir()
     for name in ("Local", "Roaming"):
         (root / "home" / name).mkdir()
@@ -447,6 +472,29 @@ class Equivalence(unittest.TestCase):
             self.assertTrue(Path(env[name]).is_relative_to(root))
         self.assertNotIn("OPENAI_API_KEY", env)
         self.assertNotIn("OPENAI_BASE_URL", env)
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "file")
+
+    def test_reset_with_readonly_git_pack(self):
+        with tempfile.TemporaryDirectory() as tmp, replay_server() as server:
+            root = Path(tmp).resolve()
+            fixture(root, server)
+            pack = root / "state/.tmp/plugins-clone-test/.git/objects/pack"
+            pack.mkdir(parents=True)
+            for suffix in ("idx", "pack"):
+                file = pack / f"pack-test.{suffix}"
+                file.write_bytes(b"fixture")
+                file.chmod(stat.S_IREAD)
+            fixture(root, server)
+            self.assertFalse(pack.exists())
+            self.assertTrue((root / "state/config.toml").is_file())
+            self.assertEqual(server.bodies, [])
+
+    def test_cleanup_propagates_unrelated_errors(self):
+        error = PermissionError("fixture locked")
+        error.winerror = 32
+        with self.assertRaises(PermissionError) as raised:
+            unlink_readonly(os.unlink, "unused", error)
+        self.assertIs(raised.exception, error)
 
     def test_reject_plugin_ancestor(self):
         with tempfile.TemporaryDirectory() as tmp:
